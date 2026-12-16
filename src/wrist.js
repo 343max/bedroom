@@ -2,6 +2,7 @@ import * as T from 'three'
 import {makeController} from './controllers.js'
 import {state,bed,layout} from './furniture.js'
 import {clamp,H} from './geometry.js'
+import {mattressEye} from './walk.js'
 
 const V=(...p)=>new T.Vector3(...p)
 const $=id=>document.getElementById(id)
@@ -37,14 +38,14 @@ export function wristControls(rig,toggle){
   laser.frustumCulled=false;laser.renderOrder=502;group.add(laser)
   const ray=new T.Raycaster()
   let expanded=false,buttons=[],hover='',last='',drag=null,anchor,previous=new Set()
-  let onBed=false,returnSpot,eyeAtJump,mattressX,localHead=V(),heading=0
+  let onBed=false,climbing=false,returnSpot,eyeAtJump,mattressX,localHead=V(),heading=0
   const slider=$('height'),extension=$('extension'),position=$('mattressPosition')
   const sliders=new Map([['range',slider],['width',extension],['position',position]])
   const inside=(x,y)=>buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)?.key
   function draw(){
     const cm=slider.valueAsNumber,space=Math.round((H-layout.mattressTop)*100)
     const changed=!$('heightActions').hidden
-    const key=[expanded,cm,space,$('beamGap').textContent,$('archGap').textContent,extension.value,position.value,layout.front,layout.doorLimit,hover,onBed,state.desk,state.stored,state.pulled,changed,
+    const key=[expanded,cm,space,$('beamGap').textContent,$('archGap').textContent,extension.value,position.value,layout.front,layout.doorLimit,hover,onBed,climbing,state.desk,state.stored,state.pulled,changed,
       $('saveHeight').textContent,$('saveHeight').disabled,$('Door').ariaPressed,$('Windows').ariaPressed].join('/')
     if(last===key)return
     last=key;buttons=[]
@@ -94,7 +95,7 @@ export function wristControls(rig,toggle){
       range(position,'position','windowSide','doorSide','Mattress position','Window  '+$('windowDistance').textContent+'   ↔   Door',419)
       button('restore','Revert',28,474,170,76,false,changed)
       if(!$('saveHeight').hidden)button('save',$('saveHeight').textContent,210,474,288,76,false,changed&&!$('saveHeight').disabled)
-      button('travel',onBed?'Back to floor':'Get on bed',510,474,362,76,true)
+      button('travel',onBed||climbing?'Back to floor':'Get on bed',510,474,362,76,true)
       button('stored',$('ladderAction').textContent,28,564,410,76)
       button('desk',state.desk?'Hide desk':'Show desk',455,564,417,76)
       button('Door',$('Door').title,28,654,410,76)
@@ -117,7 +118,7 @@ export function wristControls(rig,toggle){
     if(!onBed)return
     rig.position.x+=layout.mattressOrigin[0]-mattressX
     mattressX=layout.mattressOrigin[0]
-    rig.position.y=layout.mattressTop+Math.min(.5,H-layout.mattressTop-.15)-eyeAtJump
+    rig.position.y=mattressEye(layout)-eyeAtJump
   }
   function goToBed(){
     if(onBed)return
@@ -130,18 +131,23 @@ export function wristControls(rig,toggle){
     onBed=true;elevation()
   }
   function travel(){
-    if(onBed){
-      onBed=false
+    if(onBed||climbing){
+      onBed=false;climbing=false
       positionEye(returnSpot.x,returnSpot.z,returnSpot.yaw)
     }else goToBed()
     expanded=false;drag=null;orientMount=true
   }
-  function enterBed(){
-    if(onBed)return
-    goToBed();expanded=false;drag=null;orientMount=true
+  function beginClimb(foot){
+    returnSpot={...foot,yaw:rig.rotation.y}
+    onBed=false;climbing=true
+    expanded=false;drag=null;orientMount=true
   }
-  function upperRigY(){
-    return layout.mattressTop+Math.min(.5,H-layout.mattressTop-.15)-localHead.y
+  function finishClimb(above){
+    climbing=false;onBed=above
+    // Keep the landing and tracked head offset exactly as they were on the
+    // last frame. Subsequent bed edits still move the rig with the mattress.
+    mattressX=layout.mattressOrigin[0]
+    eyeAtJump=mattressEye(layout)-rig.position.y
   }
   function activate(key,x){
     if(key==='expand'||key==='close'){expanded=!expanded;orientMount=true}
@@ -239,7 +245,7 @@ export function wristControls(rig,toggle){
     return target
   }
   function start(session,reference){
-    expanded=false;onBed=false;drag=null;previous.clear();orientMount=true;panel.visible=false
+    expanded=false;onBed=false;climbing=false;drag=null;previous.clear();orientMount=true;panel.visible=false
     const captured=new Set()
     const select=(e,start)=>{
       const s=e.inputSource
@@ -258,5 +264,5 @@ export function wristControls(rig,toggle){
     session.addEventListener('end',()=>{group.visible=false;onBed=false;drag=null},{once:true})
     return e=>select(e,false)
   }
-  return {start,frameUpdate,enterBed,upperRigY,get onBed(){return onBed}}
+  return {start,frameUpdate,beginClimb,finishClimb,get climbing(){return climbing},get onBed(){return onBed}}
 }

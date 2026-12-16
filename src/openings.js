@@ -94,12 +94,18 @@ export function pointer(model,camera,e){
   ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
   return hit(model)?.name
 }
-export function aim(model,rig,source,frame,reference){
+export function aim(model,rig,source,frame,reference,handles){
   if(!source.targetRaySpace)return
   const pose=frame.getPose(source.targetRaySpace,reference)
   if(!pose)return
   rig.localToWorld(ray.ray.origin.copy(pose.transform.position))
   ray.ray.direction.set(0,0,-1).applyQuaternion(pose.transform.orientation).applyQuaternion(rig.quaternion)
+  // From above, the deck can hide the rungs. Extend the grab area just
+  // above each opening and use the same target for the aiming dot.
+  if(handles)for(const {box,name} of handles){
+    const point=ray.ray.intersectBox(box,new T.Vector3())
+    if(point&&point.distanceTo(ray.ray.origin)<=1.35)return {name,point}
+  }
   return hit(model)
 }
 export function avoidDoor([x,z]){

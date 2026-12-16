@@ -1,5 +1,6 @@
 import {beamLabel,makeBeamGuide} from './beam.js'
-import {ladderAt,beginWalkClimb,walkPose,mattressEye,stepOnBed,beginDescent} from './walk.js'
+import {beginGripClimb,advanceGripClimb} from './climb.js'
+import {ladderFoot,ladderAt,beginWalkClimb,walkPose,mattressEye,stepOnBed,beginDescent} from './walk.js'
 import {wristControls} from './wrist.js'
 import {bindHeight,updateHeight,heightError} from './height.js'
 import * as T from 'three'
@@ -309,86 +310,72 @@ const dots=[0,1].map(()=>{
   dot.visible=false;scene.add(dot);return dot
 })
 let wrist
-const climb={hands:new Map(),slide:null,x0:0,dxdy:0}
-const buttonDown=(source,i)=>{
-  const b=source.gamepad?.buttons?.[i]
-  return !!b&&(b.pressed||b.value>.5)
+let climb=null
+const held=new Set(),climbTriggers=new Set()
+function gripping(source){
+  return [0,1].some(i=>{
+    const b=source.gamepad?.buttons?.[i]
+    return b&&(b.pressed||b.value>.5)
+  })
 }
-const gripping=source=>buttonDown(source,1)||buttonDown(source,0)
-const handPose=(source,frame,ref)=>{
-  const space=source.gripSpace||source.targetRaySpace
-  return space&&frame.getPose(space,ref)
+function ladderHandles(){
+  const {front,mattressTop:y,stairBox,landing}=layout
+  const {center,width}=bed.ladder
+  const handles=[{name:'Steps',box:new T.Box3(
+    V(.02,y-.29,stairBox.z0-.05),V(landing+.45,y+.13,stairBox.z1))}]
+  if(!state.stored)handles.push({name:'FrontLadder',box:new T.Box3(
+    V(front-.045,y-.24,center-width/2-.04),V(front+.11,y+.13,center+width/2+.04))})
+  return handles
 }
-const handY=(source,frame,ref)=>{
-  const pose=handPose(source,frame,ref)
-  return pose?pose.transform.position.y:null
+function grabLadder(source,frame,ref,head,pose,handles){
+  const hit=aim(model,rig,source,frame,ref,handles)
+  if(hit&&Math.hypot(head.x-hit.point.x,head.z-hit.point.z)<=1.6){
+    if(hit.name==='FrontLadder'&&!state.stored)return 'front'
+    if(hit.name==='Steps'||hit.name==='StairBox')return 'corner'
+    return null
+  }
+  const hand=rig.localToWorld(V().copy(pose.transform.position))
+  if(handles){
+    for(const {box,name} of handles)if(box.distanceToPoint(hand)<.18)return name==='Steps'?'corner':'front'
+  }else{
+    for(const name of ['FrontLadder','Steps','StairBox']){
+      if(name==='FrontLadder'&&state.stored)continue
+      const part=model.getObjectByName(name)
+      if(part&&new T.Box3().setFromObject(part).distanceToPoint(hand)<.28)return name==='FrontLadder'?'front':'corner'
+    }
+  }
 }
-function updateClimb(frame,ref,panelPointer,head,headY,dt){
-  if(wrist.onBed){climb.hands.clear();climb.slide=null}
-  if(!wrist.onBed&&!climb.hands.size&&!climb.slide){
-    const ladder=!state.stored&&model?.getObjectByName('FrontLadder')
-    const ladderBox=ladder?new T.Box3().setFromObject(ladder).expandByScalar(.28):null
-    const steps=model?.getObjectByName('Steps'),cubby=model?.getObjectByName('StairBox')
-    const stairBox=steps&&cubby?new T.Box3().setFromObject(steps).union(new T.Box3().setFromObject(cubby)).expandByScalar(.28):null
-    for(const source of frame.session.inputSources){
-      if(source===panelPointer||source.hand||!gripping(source))continue
-      const hit=aim(model,rig,source,frame,ref)
-      const near=hit&&Math.hypot(head.x-hit.point.x,head.z-hit.point.z)<=1.6
-      let kind=null
-      if(near&&hit.name==='FrontLadder'&&!state.stored)kind='front'
-      else if(near&&(hit.name==='Steps'||hit.name==='StairBox'))kind='stairs'
-      if(!kind){
-        const pose=handPose(source,frame,ref),world=pose&&rig.localToWorld(V().copy(pose.transform.position))
-        if(world&&ladderBox&&ladderBox.containsPoint(world))kind='front'
-        else if(world&&stairBox&&stairBox.containsPoint(world))kind='stairs'
-      }
+function updateClimb(frame,ref,panelPointer,head,local,handles,dt){
+  if(climb&&!wrist.climbing)climb=null // B/Y or Back to floor
+  const hands=new Map()
+  for(const source of frame.session.inputSources){
+    if(source.hand)continue
+    const key=source.handedness||source
+    if(!gripping(source)){held.delete(key);continue}
+    const fresh=!held.has(key)
+    held.add(key)
+    if(!climb?.hands.has(key)&&(!fresh||source===panelPointer))continue
+    const space=source.gripSpace||source.targetRaySpace
+    const pose=space&&frame.getPose(space,ref)
+    if(!climb){
+      if(!pose)continue
+      const kind=grabLadder(source,frame,ref,head,pose,handles)
       if(!kind)continue
-      const y=handY(source,frame,ref)
-      if(y!=null){
-        climb.hands.set(source.handedness||source,y)
-        climb.dxdy=kind==='stairs'?(layout.stairSlope??0):-Math.tan(layout.tilt||0)
-        climb.x0=rig.position.x-rig.position.y*climb.dxdy
-        break
-      }
+      climb=beginGripClimb(kind,head,local.y,wrist.onBed,bed,layout)
+      climb.offset=local.clone().applyQuaternion(rig.quaternion)
+      wrist.beginClimb(ladderFoot(kind,bed,layout))
     }
+    if(source.gamepad.buttons[0]?.pressed)climbTriggers.add(source)
+    hands.set(key,pose?.transform.position.y)
   }
-  if(!wrist.onBed&&climb.hands.size){
-    const active=new Map(),maxY=Math.max(.01,wrist.upperRigY())
-    for(const source of frame.session.inputSources){
-      const key=source.handedness||source
-      if(source.hand||!climb.hands.has(key))continue
-      if(!gripping(source))continue
-      const last=climb.hands.get(key),y=handY(source,frame,ref)??last
-      rig.position.y=clamp(rig.position.y-(y-last),0,maxY)
-      rig.position.x=climb.x0+rig.position.y*climb.dxdy
-      active.set(key,y)
-    }
-    if(active.size){
-      // A second controller can take over while the first still holds the ladder.
-      for(const source of frame.session.inputSources){
-        const key=source.handedness||source
-        if(source===panelPointer||source.hand||active.has(key)||!gripping(source))continue
-        const y=handY(source,frame,ref)
-        if(y!=null)active.set(key,y)
-      }
-      climb.hands.clear()
-      for(const [key,y] of active)climb.hands.set(key,y)
-    }else{
-      climb.hands.clear()
-      if(rig.position.y+headY>=layout.mattressTop){
-        wrist.enterBed()
-      }else{
-        climb.slide={from:rig.position.y,t:0,duration:.35+rig.position.y*.35}
-      }
-    }
+  if(!climb)return false
+  const p=advanceGripClimb(climb,hands,dt,bed,layout,state.stored)
+  rig.position.set(p.x,p.y,p.z).sub(climb.offset)
+  if(p.done){
+    wrist.finishClimb(climb.route.progress===1)
+    climb=null
   }
-  if(!wrist.onBed&&climb.slide){
-    climb.slide.t+=dt
-    const p=clamp(climb.slide.t/climb.slide.duration,0,1)
-    rig.position.y=climb.slide.from*(1-p*p*(3-2*p))
-    rig.position.x=climb.x0+rig.position.y*climb.dxdy
-    if(p>=1){rig.position.y=0;rig.position.x=climb.x0;climb.slide=null}
-  }
+  return true
 }
 function immersive(frame,dt){
   const ref=renderer.xr.getReferenceSpace()
@@ -405,15 +392,17 @@ function immersive(frame,dt){
   }
   const local=V().copy(pose.transform.position)
   const head=rig.localToWorld(local.clone())
-  updateClimb(frame,ref,panelPointer,head,local.y,dt)
+  const handles=wrist.onBed?ladderHandles():null
   if(Math.abs(turn)>.62&&!snap){
     rig.rotation.y-=Math.sign(turn)*Math.PI/6
     const shift=head.clone().sub(rig.localToWorld(local.clone()))
     rig.position.x+=shift.x;rig.position.z+=shift.z
+    if(climb)climb.offset.sub(shift)
     snap=true
   }
   if(Math.abs(turn)<.32)snap=false
-  if((x||z)&&!climb.hands.size&&!climb.slide){
+  const following=updateClimb(frame,ref,panelPointer,head,local,handles,dt)
+  if((x||z)&&!following){
     const f=V(0,0,-1).applyQuaternion(new T.Quaternion().copy(pose.transform.orientation))
     const yaw=rig.rotation.y+Math.atan2(-f.x,-f.z)
     let a,b
@@ -428,14 +417,14 @@ function immersive(frame,dt){
   let i=0
   for(const dot of dots)dot.visible=false
   for(const source of frame.session.inputSources){
-    if(source===panelPointer)continue
-    const hit=aim(model,rig,source,frame,renderer.xr.getReferenceSpace())
+    if(source===panelPointer||following)continue
+    const hit=aim(model,rig,source,frame,ref,handles)
     if(hit&&i<dots.length){dots[i].position.copy(hit.point);dots[i++].visible=true}
   }
   dirty=true
 }
 function help(reason){
- dialog('Open on Meta Quest',`<p>${reason}</p><p>Serve the viewer from a secure address and open it in Quest Browser. For USB setup, see the README in the bedroom folder.</p><p>Choose <b>Enter VR</b>. Press X or A for the wrist controls. B or Y switches between bed and floor. Use the left thumbstick to move and the right to turn 30°. Aim at the door, its arc or a window and press the trigger to open or close it. Hold the grip or trigger while aiming at either the attached front ladder or the corner stair ladder (or with the controller beside it) to climb: pull the controller down to rise along that ladder's angle. Let go with your head above the mattress to step onto the bed; otherwise you slide back down.</p><p>Stay inside your headset boundary. The virtual walls do not track real obstacles.</p>`)
+ dialog('Open on Meta Quest',`<p>${reason}</p><p>Serve the viewer from a secure address and open it in Quest Browser. For USB setup, see the README in the bedroom folder.</p><p>Choose <b>Enter VR</b>. Press X or A for the wrist controls. B or Y switches between bed and floor. Use the left thumbstick to move and the right to turn 30°. Aim at the door, its arc or a window and press the trigger to open or close it. Aim at a ladder or the white first step, hold the grip or trigger and pull your hand down to climb. From the mattress, grab the top of either ladder and raise your hand to descend. Switch hands between pulls or release past halfway to finish the trip.</p><p>Stay inside your headset boundary. The virtual walls do not track real obstacles.</p>`)
 }
 const vrButton=$('#vr')
 if(isSecureContext&&navigator.xr){
@@ -451,15 +440,15 @@ $('#vr').onclick=async()=>{
     rig.position.set(L-.46,0,D*.235);rig.rotation.y=Math.PI/2+.25
     wrist??=wristControls(rig,toggle)
     const panelSelected=wrist.start(session,()=>renderer.xr.getReferenceSpace())
+    session.addEventListener('selectstart',e=>climbTriggers.delete(e.inputSource))
     session.addEventListener('select',e=>{
-      if(panelSelected(e))return
-      if(climb.hands.size||climb.slide)return
+      if(climbTriggers.delete(e.inputSource)||panelSelected(e)||climb)return
       const hit=aim(model,rig,e.inputSource,e.frame,renderer.xr.getReferenceSpace())
       if(hit&&!(hit.name==='FrontLadder'&&!state.stored))toggle(hit.name)
     })
     session.addEventListener('end',()=>{
       for(const dot of dots)dot.visible=false
-      climb.hands.clear();climb.slide=null
+      held.clear();climbTriggers.clear();climb=null
       vrSession=null
       requestAnimationFrame(()=>{resize();change(prior)})
     },{once:true})
@@ -542,6 +531,7 @@ function connect(){
     const msg=JSON.parse(data)
     if(msg.action==='preview'){
       pendingPreview=msg
+      if(!model)return // install() applies the preview after the GLB finishes loading.
       updateHeight(msg.cm,msg.extension,msg.mattressPosition)
       if(msg.desk)setDesk(msg.desk,false)
     }

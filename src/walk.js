@@ -40,10 +40,12 @@ export function stepOnBed(pos,dx,dz,bed,layout,stored){
   return {x,z,exit}
 }
 
-export function beginDescent(kind,top,forward,bed,layout){
+export function ladderFoot(kind,bed,layout){
   const box=layout.stairBox
-  const foot=kind==='front'?{x:layout.foot+.15,z:bed.ladder.center}:{x:box.x1+.1,z:box.z0-.25}
-  const route=beginWalkClimb(kind,foot,Math.PI/2,layout)
+  return kind==='front'?{x:layout.foot+.15,z:bed.ladder.center}:{x:box.x1+.1,z:box.z0-.25}
+}
+export function beginDescent(kind,top,forward,bed,layout){
+  const route=beginWalkClimb(kind,ladderFoot(kind,bed,layout),Math.PI/2,layout)
   route.progress=1
   route.top=top
   // Backing onto a ladder and walking toward it should both continue down
@@ -54,7 +56,7 @@ export function beginDescent(kind,top,forward,bed,layout){
 
 // Evaluate the same route in both directions. Recomputing from the current
 // layout also keeps a paused climber aligned during a height or width preview.
-export function walkPose(route,bed,layout){
+export function walkPose(route,bed,layout,eyes=eyeHeight){
   const {progress:t,kind,turn}=route
   const seated=mattressEye(layout)
   const [mx,mz]=layout.mattressOrigin
@@ -64,7 +66,7 @@ export function walkPose(route,bed,layout){
     const x=mix(start,layout.foot+.13,align)-bed.ladder.run*rise
     return {
       x:mix(x,mx+(route.top?.x??bed.width-.32),over),
-      y:mix(eyeHeight,seated,rise),
+      y:mix(eyes,seated,rise),
       z:mix(mix(route.z,bed.ladder.center,align),route.top?mz+route.top.z:bed.ladder.center,over),
       yaw:turn*align,pitch:0
     }
@@ -78,9 +80,9 @@ export function walkPose(route,bed,layout){
   const z=mix(route.z,(box.z0+box.z1)/2,ease(t,.06,.27))
   // Cross the deck edge before rising, and stay below the low niche header
   // until the camera is back over the bed.
-  const standing=eyeHeight+box.height
   const up=Math.min(seated,n.head-.12)
-  const y=mix(eyeHeight,standing,step)+(up-standing)*rise
+  const standing=Math.min(eyes+box.height,up)
+  const y=mix(eyes,standing,step)+(up-standing)*rise
   return {
     x:mix(x,mx+(route.top?.x??.29),cross),z:mix(z,mz+(route.top?.z??bed.length-.32),cross),
     y:mix(y,seated,ease(t,.85,1)),

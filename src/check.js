@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import {ladderAt,beginWalkClimb,walkPose,stepOnBed,beginDescent,mattressEye} from './walk.js'
+import {beginGripClimb,advanceGripClimb} from './climb.js'
+import {ladderFoot,ladderAt,beginWalkClimb,walkPose,stepOnBed,beginDescent,mattressEye} from './walk.js'
 import validator from 'gltf-validator'
 import {BufferGeometry,BufferAttribute,Mesh,Raycaster,Vector3} from 'three'
 import cfg from '../room.json' with {type:'json'}
@@ -91,7 +92,9 @@ for(const z of [B,midDepth,W]){
     near(underside,beamHeight(x))
     if(i===0||i===64)near(underside,cfg.niche.head)
     if(i===32)near(underside,cfg.niche.head+rise)
-    assert.equal(beamGap(layout.mattressTop,x),Math.round((underside-mattressTop)*100)+' cm')
+    // Float32 export can move an exact half-centimetre across the rounding boundary.
+    const shown=beamGap(layout.mattressTop,x)
+    assert(/^\d+ cm$/.test(shown)&&Math.abs(parseInt(shown)-(underside-mattressTop)*100)<=.50005)
   }
 }
 console.log('Beam ends, crown, mattress and vertical differences (cm)',
@@ -281,6 +284,42 @@ for(const top of [upperFront,upperCorner]){
 }
 console.log('Mattress walking, edge limits and both descent directions passed.')
 console.log('Walk ladder entrances, clearances, mattress arrivals and floor returns passed.')
+// A short hand-over-hand pull crosses halfway. Releasing must complete the
+// trip without a jump, including when started away from the ladder center.
+for(const kind of ['front','corner']){
+  const foot=ladderFoot(kind,b,layout),eyes=1.54
+  const top=walkPose({...beginWalkClimb(kind,foot,0,layout),progress:1},b,layout)
+  for(const fromBed of [false,true]){
+    const start=fromBed?{x:mx+b.width/2,y:top.y,z:mz+b.length/2}:{...foot,y:eyes,z:foot.z-.22}
+    const end=fromBed?{...foot,y:eyes}:top
+    const c=beginGripClimb(kind,start,eyes,fromBed,b,layout)
+    let p=start
+    function frame(hands={}){
+      const last=p
+      p=advanceGripClimb(c,new Map(Object.entries(hands)),1/72,b,layout,false)
+      assert(Math.hypot(p.x-last.x,p.y-last.y,p.z-last.z)<.019,'VR ladder movement jumped')
+      if(p.z>B)assert(p.x<N&&p.y<cfg.niche.head-.03)
+    }
+    const sign=fromBed?1:-1
+    frame({left:1.3})
+    frame({left:1.3+.32*sign})
+    const amount=c.target
+    frame({right:1.1})
+    near(c.target,amount)
+    frame({right:1.1+.32*sign})
+    for(let i=0;i<500&&!p.done;i++)frame()
+    assert(p.done)
+    near(p.x,end.x);near(p.y,end.y);near(p.z,end.z)
+  }
+  const c=beginGripClimb(kind,{...foot,y:eyes},eyes,false,b,layout)
+  const pull=y=>advanceGripClimb(c,new Map([['left',y],['right',y]]),1/72,b,layout,false)
+  pull(1.45);pull(1.12);near(c.target,.3) // Holding both must not double travel.
+  pull(1.34);near(c.target,.1)
+  let p
+  for(let i=0;i<150&&!p?.done;i++)p=advanceGripClimb(c,new Map(),1/72,b,layout,false)
+  assert(p.done);near(p.y,eyes)
+}
+console.log('VR alignment, hand-offs, reversals, mattress landings and descents passed.')
 assert(limits(verts('FrontLadder'),1)[1]<H)
 assert(b.ladder.wallX+b.ladder.width/2<L-.02&&b.ladder.wallX-b.ladder.width/2>layout.front)
 assert(.057+.052<cfg.door.offset-.02,'Wall storage too close to door')
