@@ -73,6 +73,26 @@ const verts=name=>gltf.meshes.find(m=>m.name===name).primitives.flatMap(p=>{
   return Array.from({length:a.count},(_,i)=>arr.subarray(i*3,i*3+3))
 })
 const limits=(points,i)=>points.reduce(([l,h],p)=>[Math.min(l,p[i]),Math.max(h,p[i])],[Infinity,-Infinity])
+// The plaster arch continues through the recess to the backing above the
+// rectangular sash. Ignore the full-height jambs at the two shared edges.
+const win=cfg.window
+const header=verts('Window wall').filter(([,y,z])=>y>=win.head-1e-5&&z>=win.offset-1e-5&&z<=win.offset+win.width+1e-5)
+const reveal=verts('Reveal')
+const back=limits(reveal,0)[1]
+const middleDepth=header.reduce((best,[x])=>Math.abs(x-back/2)<Math.abs(best-back/2)?x:best,0)
+near(limits(reveal,1)[0],win.frameHead)
+near(limits(verts('Sash'),1)[1],win.frameHead)
+for(let i=0;i<=32;i++){
+  const t=i/32,z=win.offset+win.width*t
+  const height=win.head+4*(win.archRise??0)*t*(1-t)
+  near(limits(reveal.filter(p=>Math.abs(p[2]-z)<1e-5),1)[1],height)
+  for(const x of [0,middleDepth,-win.depth]){
+    const row=header.filter(p=>Math.abs(p[2]-z)<1e-5&&Math.abs(p[0]-x)<1e-5)
+    near(limits(row,1)[0],height)
+    near(limits(row,1)[1],H)
+  }
+}
+console.log('Window arch, matching reveal and level frame passed.')
 const mattress=verts('Mattress')
 // Check the actual exported faces, including the side recess footprint.
 const beam=verts('Niche header')
@@ -164,7 +184,8 @@ near(surround[1],mx+b.width+.008)
 let sideGap=Infinity
 for(const name of parts.slice(1)){
   const node=gltf.nodes.find(n=>n.name===name)
-  const [px,,pz]=node.translation,points=verts(name)
+  const [px,py,pz]=node.translation,points=verts(name)
+  assert(py+limits(points,1)[1]<win.head,'Sash reaches window arch')
   for(let i=0;i<=180;i++){
     const t=i*node.extras.openAngle/180,c=Math.cos(t),s=Math.sin(t)
     for(const [x,,z] of points){

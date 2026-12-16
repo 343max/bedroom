@@ -34,6 +34,8 @@ The deck has a 19 mm wood sheet over six exposed white joists, with additional b
 
 The clearance below the platform is adjustable. At 1.85 m, a 10 cm platform, 2 cm slatted frame and 20 cm mattress put the top at 2.17 m. The estimated 3.22 m ceiling leaves 105 cm over the mattress. The beam rises from 2.82 m at both ends to an estimated 2.92 m at the center, leaving 65 cm and 75 cm respectively above mattress level. The underside follows a symmetric parabola across the 1.28 m opening. Change `niche.archRise` in [room.json](room.json) to adjust the estimated rise in metres. The beam is over the stair recess, horizontally offset from the mattress. The ruler at the window wall extends the mattress level across to the beam and measures vertically, excluding bedding. Use the ruler button to toggle it in Model and Walk. The stairs, rail, supports and hardware are visual approximations. This is a layout study. A builder should confirm the structure, access and guard design before fabrication.
 
+The plaster above the window follows the same parabolic shape as the corner beam. The model uses 2.86 m at both sides and an estimated 10 cm rise across the 1.03 m opening. Adjust `window.archRise` in [room.json](room.json) independently of the beam. The window frame stays level at 2.60 m.
+
 The model leaves about 2.2 cm of clearance at the cutout and 11.2 cm above the bare desktop when the windows swing. Objects on the desk can obstruct them. Check actual window projection, handles, frame, ladder and door swing on site. Small changes to these estimates can change the fit.
 
 ## Quest controls
@@ -110,7 +112,7 @@ The **1.03 m window opening** and **2.82 m floor-to-beam height at the ends** us
 | Beam underside at the ends | 2.82 m |
 | Estimated underside at the center | 2.92 m |
 | Window width × reveal depth | 1.03 × 0.38 m |
-| Sill / top of opening above floor | 0.80 / 2.86 m |
+| Window sill / arch ends / estimated crown | 0.80 / 2.86 / 2.96 m |
 | Door leaf width × height | 0.86 × 2.24 m |
 
 The original mesh was sampled by height and cross-section. The floor and ceiling cluster near Y = −1.18 and +2.04 m. The fitted end planes diverge with height by several centimetres. The model uses vertical walls and a representative mid-height length. The long wall opposite the straight wall includes a slight taper visible in plan. Scan drift may account for some of this taper. Furniture hid portions of the floor and walls. These surfaces were extended from neighbouring visible sections. The horizontal extent of the beam, sill, door casing and frame details are approximate. Exterior wall thickness is illustrative. The glass uses diffuse daylight and the woods and lighting are procedural.

@@ -133,24 +133,31 @@ box('Long wall',wall,-T,L+T,0,H,-T,0,.065)
 box('Niche',wall,-T,N+T,0,H,W,W+T,.06)
 box('Return',wall,N,N+T,0,H,B+T,W,.05)
 box('Taper',wall,N,L+T,0,H,B,B+T,.055,(D-B)*(L+T-N)/(L-N))
-# Shallow parabolic arch across the opening, constant through the beam depth.
-# Even subdivisions put a vertex at the crown. The ceiling remains level.
-rise=n.get('archRise',0)
-assert 0<=rise<H-J
-box('Niche header',wall,0,N,J,H,B,W,N/64)
-for points,normals,_,colour,_ in batches['Niche header',wall]:
-    t=points[:,0]/N
-    points[:,1]+=4*rise*t*(1-t)*(H-points[:,1])/(H-J)
-    if normals[0,1]<-.99:
-        # Smooth downward-facing normal of y = J + 4*rise*t*(1-t).
-        normals[:,0]=4*rise*(1-2*t)/N
-        normals/=np.linalg.norm(normals,axis=1,keepdims=True)
-    colour[:]=lighting(points,wall)
-for a,b,c,e in [(0,A,0,H),(E,W,0,H),(A,E,0,S-.036),(A,E,U,H)]:
+# Bend the underside of a header or the matching top of the plaster behind
+# the sash. Even subdivisions put a vertex at the crown of the parabola.
+def arched_box(group,x0,x1,y0,y1,z0,z1,axis,rise,upper=False,segments=32):
+    start,span=(x0,x1-x0) if axis==0 else (z0,z1-z0)
+    assert 0<=rise and (y1+rise<H if upper else y0+rise<y1)
+    first=len(batches[group,wall])
+    box(group,wall,x0,x1,y0,y1,z0,z1,span/segments)
+    for points,normals,_,colour,_ in batches[group,wall][first:]:
+        t=(points[:,axis]-start)/span
+        weight=(points[:,1]-y0)/(y1-y0)
+        points[:,1]+=4*rise*t*(1-t)*(weight if upper else 1-weight)
+        direction=1 if upper else -1
+        if normals[0,1]*direction>.99:
+            normals[:,axis]=-direction*4*rise*(1-2*t)/span
+            normals/=np.linalg.norm(normals,axis=1,keepdims=True)
+        colour[:]=lighting(points,wall)
+
+arched_box('Niche header',0,N,J,H,B,W,0,n.get('archRise',0),segments=64)
+for a,b,c,e in [(0,A,0,H),(E,W,0,H),(A,E,0,S-.036)]:
     box('Window wall',wall,-R,0,c,e,a,b,.05)
+window_rise=w.get('archRise',0)
+arched_box('Window wall',-R,0,U,H,A,E,2,window_rise)
 # Recess, white joinery and four lights
 box('Sill',trim,-R+.001,.047,S-.036,S,A-.035,E+.035,.05)
-box('Reveal',wall,-R,-R+.034,F,U,A,E,.045)
+arched_box('Reveal',-R,-R+.034,F,U,A,E,2,window_rise,upper=True)
 # Y-axis hinges are modelled in metres. Positive rotation takes -Z into -X.
 hinges={'Door':([L-.05,0,Q],1)}
 mid=(A+E)/2
