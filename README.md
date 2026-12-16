@@ -2,6 +2,7 @@
 
 An editable reconstruction of the bedroom with a white loft bed, removable ladder and window desk. The source scan and design drawings stay outside Git. The empty shell with operable door and windows is preserved at Git tag `empty-room` (commit `dbc3a13`).
 
+- Open the hosted viewer at [343max.github.io/bedroom](https://343max.github.io/bedroom/). Every push to `main` rebuilds and deploys it through GitHub Pages.
 - Open [viewer/index.html](viewer/index.html) directly for an offline walkthrough. The GLB is embedded. The saved page is a snapshot.
 - Import [Bedroom.glb](Bedroom.glb) in a 3D editor. One unit equals one metre. Y points up. X runs from the window wall to the door and Z from the straight long wall towards the recess.
 - Edit [room.json](room.json) for dimensions in metres and the six-digit wall paint colour. The geometry generator is [src/model.py](src/model.py).
