@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {beginGripClimb,advanceGripClimb} from './climb.js'
-import {ladderFoot,ladderAt,beginWalkClimb,walkPose,stepOnBed,beginDescent,mattressEye} from './walk.js'
+import {ladderFoot,ladderAt,beginWalkClimb,walkPose,platformStep,stepOnBed,beginDescent,mattressEye} from './walk.js'
 import validator from 'gltf-validator'
 import {BufferGeometry,BufferAttribute,Mesh,Raycaster,Vector3} from 'three'
 import cfg from '../room.json' with {type:'json'}
@@ -254,6 +254,37 @@ for(const [kind,origin,yaw] of [['corner',corner,towardWindow],['corner',besideB
   const floorPose=walkPose(route,b,layout)
   near(floorPose.x,origin.x);near(floorPose.z,origin.z);near(floorPose.y,cfg.eyeHeight)
 }
+// The platform limits are in room coordinates, independent of the bedding.
+for(const extra of [layout.minExtension,layout.maxExtension]){
+  const front=b.basePlatformWidth+extra/100
+  for(const percent of [0,100]){
+    const left=mattressLeft(b,{...layout,front},percent)
+    const deck={...layout,front,mattressOrigin:[left,mz]}
+    const origin={x:b.width/2,z:b.length/2}
+    const step=(p,dx,dz)=>stepOnBed(p,dx,dz,b,deck,false)
+    const window=step(origin,-4,0)
+    near(left+window.x,.075)
+    near(mz+step(origin,0,-4).z,.075)
+    const edge=step({x:origin.x,z:.4},4,0)
+    near(left+edge.x,front+.25);assert.equal(edge.exit,null)
+    const shifted={...deck,mattressOrigin:[mattressLeft(b,deck,100-percent),mz]}
+    const stationary=stepOnBed(window,0,0,b,shifted,false)
+    near(stationary.x+shifted.mattressOrigin[0],.075)
+    const moving=stepOnBed(step(origin,0,0),0,0,b,shifted,false)
+    near(moving.x,origin.x)
+    const entry={x:front-.03-left,z:b.ladder.center-mz}
+    assert.equal(step(entry,.02,0).exit,null)
+    assert.equal(step(entry,.04,0).exit,'front')
+  }
+}
+const recess={x:N*.65,z:layout.side}
+const [rx,rz]=platformStep(recess,0,1,layout,cfg.niche.head-.15)
+near(rz,layout.side+.25)
+const [stopX,stopZ]=platformStep({x:rx,z:rz},1,0,layout,cfg.niche.head-.15)
+near(stopX,N-.075);near(stopZ,rz)
+near(platformStep(recess,0,1,layout,cfg.niche.head+.1)[1],B-.075)
+const taperX=layout.front
+near(platformStep({x:taperX,z:1},0,3,layout)[1],B+(D-B)*(taperX-N)/(L-N)-.075)
 // From the middle of the mattress only the two ladder openings are exits.
 const middle={x:b.width/2,z:b.length/2}
 const step=(p,dx,dz,stored=false)=>stepOnBed(p,dx,dz,b,layout,stored)
@@ -265,7 +296,7 @@ assert.equal(step(middle,0,2).exit,null)
 assert.equal(step({x:middle.x,z:.3},2,0).exit,null)
 const opening={x:middle.x,z:b.ladder.center-mz}
 assert.equal(step(opening,2,0,true).exit,null)
-const upperFront=step(opening,2,0),upperCorner=step({x:.3,z:middle.z},0,2,true)
+const upperFront=step(opening,2,0),upperCorner=step({x:layout.landing-mx,z:middle.z},0,2,true)
 assert.equal(upperFront.exit,'front')
 assert.equal(upperCorner.exit,'corner')
 for(const top of [upperFront,upperCorner]){
@@ -282,7 +313,7 @@ for(const top of [upperFront,upperCorner]){
     }
   }
 }
-console.log('Mattress walking, edge limits and both descent directions passed.')
+console.log('Full platform travel, open edges, walls, beam and both descent directions passed.')
 console.log('Walk ladder entrances, clearances, mattress arrivals and floor returns passed.')
 // A short hand-over-hand pull crosses halfway. Releasing must complete the
 // trip without a jump, including when started away from the ladder center.

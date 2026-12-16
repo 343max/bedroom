@@ -1,4 +1,4 @@
-import {clamp,eyeHeight,H,n} from './geometry.js'
+import {clamp,constrain,eyeHeight,H,n,B,N} from './geometry.js'
 
 // Walk mode uses the same forward/back input on the floor, box and ladders.
 // Only catch a forward approach at the foot. Passing sideways stays on the floor.
@@ -27,17 +27,47 @@ export function beginWalkClimb(kind,{x,z},yaw,layout){
   return {kind,x,z,foot:layout.foot,turn:Math.atan2(Math.sin(turn),Math.cos(turn)),progress:0}
 }
 
-// Keep the walking position relative to the mattress during layout edits.
 export const mattressEye=layout=>Math.min(layout.mattressTop+.5,H-.15)
+
+// These are viewpoint limits, in room coordinates. The window cutout is
+// shallow enough to look into, and the wall still stops the camera.
+const lean=.25,wallGap=.075
+export function platformView(x,z,layout,eyes=mattressEye(layout)){
+  x=Math.min(x,layout.front+lean)
+  if(x<=N-wallGap&&eyes+wallGap<=n.head){
+    z=Math.min(z,layout.side+lean)
+  }else if(x<N){
+    // At higher settings the niche header closes off the space above the stairs.
+    z=Math.min(z,B-wallGap)
+  }
+  return constrain(x,z,wallGap)
+}
+
+export function platformStep(pos,dx,dz,layout,eyes=mattressEye(layout)){
+  let x=pos.x+dx
+  // Slide along the return wall instead of jumping out of the stair recess.
+  if(pos.x<=N-wallGap&&pos.z>B-wallGap&&pos.z+dz>B-wallGap)x=Math.min(x,N-wallGap)
+  return platformView(x,pos.z+dz,layout,eyes)
+}
+
+// Moving the mattress only carries a viewer positioned over it.
+export function mattressShift(x,z,previous,bed,layout){
+  const [mx,mz]=layout.mattressOrigin
+  return x>=previous&&x<=previous+bed.width&&z>=mz&&z<=mz+bed.length?mx-previous:0
+}
+
+// Ladder exits stay fixed to the platform even when the mattress moves.
 export function stepOnBed(pos,dx,dz,bed,layout,stored){
-  const inset=.14
-  const x=clamp(pos.x+dx,inset,bed.width-inset)
-  const z=clamp(pos.z+dz,inset,bed.length-inset)
+  const [mx,mz]=layout.mattressOrigin
+  const previous=pos.mattressX??mx
+  const head={x:previous+pos.x,z:mz+pos.z}
+  head.x+=mattressShift(head.x,head.z,previous,bed,layout)
+  const [x,z]=platformStep(head,dx,dz,layout)
   const {center,width}=bed.ladder
   let exit=null
-  if(!stored&&dx>Math.abs(dz)*.4&&x===bed.width-inset&&Math.abs(z+layout.mattressOrigin[1]-center)<width/2+.065)exit='front'
-  if(dz>Math.abs(dx)*.4&&z===bed.length-inset&&x<=layout.landing+.18)exit='corner'
-  return {x,z,exit}
+  if(!stored&&dx>Math.abs(dz)*.4&&x>=layout.front&&Math.abs(z-center)<width/2+.065)exit='front'
+  if(dz>Math.abs(dx)*.4&&z>=layout.side&&x<=layout.landing+.32)exit='corner'
+  return {x:x-mx,z:z-mz,mattressX:mx,exit}
 }
 
 export function ladderFoot(kind,bed,layout){

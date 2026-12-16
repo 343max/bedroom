@@ -2,7 +2,7 @@ import * as T from 'three'
 import {makeController} from './controllers.js'
 import {state,bed,layout} from './furniture.js'
 import {clamp,H} from './geometry.js'
-import {mattressEye} from './walk.js'
+import {mattressEye,mattressShift,platformView} from './walk.js'
 
 const V=(...p)=>new T.Vector3(...p)
 const $=id=>document.getElementById(id)
@@ -38,7 +38,7 @@ export function wristControls(rig,toggle){
   laser.frustumCulled=false;laser.renderOrder=502;group.add(laser)
   const ray=new T.Raycaster()
   let expanded=false,buttons=[],hover='',last='',drag=null,anchor,previous=new Set()
-  let onBed=false,climbing=false,returnSpot,eyeAtJump,mattressX,localHead=V(),heading=0
+  let onBed=false,climbing=false,returnSpot,eyeAtJump,mattressX,platformFront,localHead=V(),heading=0
   const slider=$('height'),extension=$('extension'),position=$('mattressPosition')
   const sliders=new Map([['range',slider],['width',extension],['position',position]])
   const inside=(x,y)=>buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)?.key
@@ -116,9 +116,14 @@ export function wristControls(rig,toggle){
   }
   function elevation(){
     if(!onBed)return
-    rig.position.x+=layout.mattressOrigin[0]-mattressX
-    mattressX=layout.mattressOrigin[0]
-    rig.position.y=mattressEye(layout)-eyeAtJump
+    const y=mattressEye(layout)-eyeAtJump
+    if(mattressX===layout.mattressOrigin[0]&&platformFront===layout.front&&rig.position.y===y)return
+    rig.position.y=y
+    const head=rig.localToWorld(localHead.clone())
+    const shift=mattressShift(head.x,head.z,mattressX,bed,layout)
+    const [x,z]=platformView(head.x+shift,head.z,layout,head.y)
+    rig.position.x+=x-head.x;rig.position.z+=z-head.z
+    mattressX=layout.mattressOrigin[0];platformFront=layout.front
   }
   function goToBed(){
     if(onBed)return
@@ -146,7 +151,7 @@ export function wristControls(rig,toggle){
     climbing=false;onBed=above
     // Keep the landing and tracked head offset exactly as they were on the
     // last frame. Subsequent bed edits still move the rig with the mattress.
-    mattressX=layout.mattressOrigin[0]
+    mattressX=layout.mattressOrigin[0];platformFront=layout.front
     eyeAtJump=mattressEye(layout)-rig.position.y
   }
   function activate(key,x){

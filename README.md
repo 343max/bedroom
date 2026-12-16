@@ -44,7 +44,7 @@ The model leaves about 2.2 cm of clearance at the cutout and 11.2 cm above the b
 - Press **B** or **Y** to switch between the mattress viewpoint and the previous floor position. You can also use **Get on bed** and **Back to floor**. This only changes your virtual viewpoint. Stay on the floor in your physical play area.
 - Aim at the attached front ladder, the corner stairs or the white first step, or reach a controller beside them. Hold **grip** or **trigger** to line up, then pull your hand **down** to climb. You follow the Walk route onto the mattress beside that opening, with your head free to turn.
 - To descend, aim at the top of either ladder from the mattress, grab it and move your hand **up**. Reverse the hand motion to change direction. You can hand off to the other controller. Release past halfway to finish automatically, or release earlier to return to the start. **B** or **Y** during a climb returns you to the foot of the ladder.
-- The left stick moves within the room or along the mattress. The right stick turns in 30° steps. The mattress viewpoint follows bed height changes.
+- The left stick moves within the room or across the entire loft platform. You can look up to 25 cm past the front edge and over the stair opening where the walls and beam allow. Physical head tracking stays independent of the stick limits. The right stick turns in 30° steps. The mattress viewpoint follows bed height changes.
 
 ## Wireless Quest access through Tailgate
 
@@ -76,7 +76,7 @@ In VR aim at a movable part or the floor arc until the green dot appears, then p
 
 In **Walk**, approach the white storage box at the foot of the blue corner ladder. Keep pressing **W** or **↑** to step onto the box, climb and turn onto the mattress. The attached front ladder also works when approached from the door side. Release to pause on a ladder, or reverse direction to retrace your steps.
 
-Once on the mattress, move freely with **WASD**. To get down, walk forward or backward through either ladder opening. Keep holding the same direction to descend. The front opening is only available when the ladder is attached. Drag to look around. On a touchscreen, push the movement pad forward or pull it back. **R** returns you to the starting position.
+Once on the mattress, use **WASD** to explore the full platform and look over its exposed edges. To get down, walk forward or backward through either ladder opening. Keep holding the same direction to descend. The front opening is only available when the ladder is attached. Drag to look around. On a touchscreen, push the movement pad forward or pull it back. **R** returns you to the starting position.
 
 Drag to orbit in Model. Scroll or pinch to zoom. Plan shows the interior footprint, a half-metre grid and the dashed overhead return. The ruler toggles dimensions. Walk uses WASD, arrow keys and drag to look. On a touchscreen use the pad to move. R resets the view. Collision limits apply to virtual movement. Physical headset tracking remains independent. The **Room controls** panel collapses with a chevron animation to free the screen on a phone; the choice is remembered, and narrow screens start collapsed.
 

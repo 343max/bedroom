@@ -1,6 +1,6 @@
 import {beamLabel,makeBeamGuide} from './beam.js'
 import {beginGripClimb,advanceGripClimb} from './climb.js'
-import {ladderFoot,ladderAt,beginWalkClimb,walkPose,mattressEye,stepOnBed,beginDescent} from './walk.js'
+import {ladderFoot,ladderAt,beginWalkClimb,walkPose,mattressEye,platformStep,stepOnBed,beginDescent} from './walk.js'
 import {wristControls} from './wrist.js'
 import {bindHeight,updateHeight,heightError} from './height.js'
 import * as T from 'three'
@@ -88,7 +88,7 @@ const walkHint=touch?'Pad to move  ·  Push forward at a ladder to climb':'W A S
 function climbHint(){
   const hint=$('#hint')
   let text=walkHint
-  if(bedPosition)text=touch?'Move across the mattress  ·  Approach a ladder to descend':'W A S D to move on the mattress  ·  Walk or back into a ladder opening to descend'
+  if(bedPosition)text=touch?'Move across the platform  ·  Approach a ladder to descend':'W A S D to move across the platform  ·  Walk or back into a ladder opening to descend'
   else if(walkRoute){
     const reversed=walkRoute.direction===-1
     text=touch?(reversed?'Forward to descend  ·  Back to climb':'Forward to climb  ·  Back to descend'):
@@ -292,7 +292,7 @@ function walk(dt){
     applyWalkLook()
     if(progress===1){
       const [mx,mz]=layout.mattressOrigin
-      bedPosition={x:pose.x-mx,z:pose.z-mz}
+      bedPosition={x:pose.x-mx,z:pose.z-mz,mattressX:mx}
       yaw=cam.rotation.y;pitch=cam.rotation.x
       walkRoute=null
     }else if(progress===0)walkRoute=null
@@ -407,10 +407,12 @@ function immersive(frame,dt){
     const yaw=rig.rotation.y+Math.atan2(-f.x,-f.z)
     let a,b
     if(wrist.onBed){
-      const [x0,z0]=layout.mattressOrigin
       const step=V(x,0,z).applyAxisAngle(V(0,1,0),yaw).multiplyScalar(dt*.43)
-      a=clamp(head.x+step.x,x0+.2,x0+bed.width-.2)
-      b=clamp(head.z+step.z,z0+.2,z0+bed.length-.2)
+      const [px,pz]=platformStep(head,step.x,step.z,layout,head.y)
+      // Only limit stick movement. A tracked lean beyond the virtual limit
+      // must not cause a jump back when the stick is touched again.
+      a=head.x+clamp(px-head.x,Math.min(0,step.x),Math.max(0,step.x))
+      b=head.z+clamp(pz-head.z,Math.min(0,step.z),Math.max(0,step.z))
     }else [a,b]=move(head,yaw,x,z,dt*.81)
     rig.position.x+=a-head.x;rig.position.z+=b-head.z
   }
