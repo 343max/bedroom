@@ -160,26 +160,47 @@ assert(.057+.052<cfg.door.offset-.02,'Wall storage too close to door')
 console.log('Estimated headroom below / above (m)',b.clearBelow,(H-layout.mattressTop).toFixed(2))
 console.log('Gaps (cm), platform to door, ladder to door, platform to window', ((doorX-layout.front)*100).toFixed(1),(gap*100).toFixed(1),(windowGap*100).toFixed(1))
 
-const desk=verts('Desk')
-const [deskLeft,deskRight]=limits(desk,2)
-const [deskBack,deskFront]=limits(desk,0)
-const tableTop=limits(desk,1)[1]
-near(deskRight-deskLeft,cfg.desk.width)
-near(deskFront-deskBack,cfg.desk.depth)
-near(tableTop,cfg.desk.height)
-near((deskLeft+deskRight)/2,cfg.window.offset+cfg.window.width/2)
+const dc=cfg.desk,dwall=dc.wall||'window',dWidth=dc.width,dDepth=dc.depth,dGap=dc.wallGap
+const dAlong=dc.along??(dwall==='right'?(.112+layout.header)/2:cfg.window.offset+cfg.window.width/2)
+assert.equal(layout.desk.wall,dwall);near(layout.desk.gap,dGap);near(layout.desk.along,dAlong)
+const deskVerts=verts('Desk')
+const [dX0,dX1]=limits(deskVerts,0),[dZ0,dZ1]=limits(deskVerts,2)
+const tableTop=limits(deskVerts,1)[1]
+if(dwall==='right'){
+  near(dX0,dAlong-dWidth/2);near(dX1,dAlong+dWidth/2)
+  near(dZ0,dGap);near(dZ1,dGap+dDepth)
+}else{
+  near(dX0,dGap);near(dX1,dGap+dDepth)
+  near(dZ0,dAlong-dWidth/2);near(dZ1,dAlong+dWidth/2)
+}
+near(tableTop,dc.height)
+assert(tableTop<layout.top,'Desktop would hit the loft frame')
+const deskMargin=.12
+assert(dX0>=0&&dX1<=L&&dZ0>=0&&dZ1<=layout.side,'Desk outside the usable wall span')
+for(const [x,z] of layout.posts){
+  const dx=Math.max(x-dX1,dX0-(x+.09),0),dz=Math.max(z-dZ1,dZ0-(z+.09),0)
+  assert(Math.hypot(dx,dz)>=deskMargin-1e-5,'Desk too close to a loft post or beam')
+}
 const sashBottom=Math.min(...['LowerLeft','LowerRight'].map(name=>
   gltf.nodes.find(n=>n.name===name).translation[1]+limits(verts(name),1)[0]))
 assert(sashBottom>tableTop,'Desktop obstructs the lower window')
-for(const [x,z] of layout.posts){
-  assert(x>deskFront||x+.09<deskBack||z>deskRight||z+.09<deskLeft,'A desk edge overlaps a post')
-}
 console.log('Vertical gap between desktop and lower sashes (cm)',((sashBottom-tableTop)*100).toFixed(1))
 
-const chair=verts('Chair'),[chairX,,chairZ]=layout.chair
-near(chairZ,(deskLeft+deskRight)/2)
-near(limits(chair,1)[0],0)
-assert(chairX+limits(chair,0)[0]<deskFront,'Chair should tuck under desk')
-assert(chairX+limits(chair.filter(p=>p[1]>=tableTop-.07),0)[0]>deskFront)
-assert(chairX+limits(chair,0)[1]+cfg.desk.chair.pullOut<layout.front)
-console.log('Desk chair alignment and tuck / pull-out positions passed.')
+const chairNode=gltf.nodes.find(n=>n.name==='Chair')
+assert(chairNode&&chairNode.translation,'Chair node missing')
+const cq=chairNode.rotation||[0,0,0,1],cYaw=2*Math.atan2(cq[1],cq[3])
+near(cq[0],0);near(cq[2],0)
+near(cYaw,layout.chairYaw)
+const [ctx,,ctz]=chairNode.translation
+near(ctx,layout.chair[0]);near(ctz,layout.chair[2])
+const cCos=Math.cos(cYaw),cSin=Math.sin(cYaw)
+const chairVerts=verts('Chair').map(([x,y,z])=>[ctx+x*cCos+z*cSin,y,ctz-x*cSin+z*cCos])
+near(Math.min(...chairVerts.map(p=>p[1])),0)
+const depthCoord=p=>dwall==='right'?p[2]:p[0]
+const deskFront=dwall==='right'?dZ1:dX1
+assert(Math.min(...chairVerts.map(depthCoord))<deskFront,'Chair should tuck under desk')
+const chairHigh=chairVerts.filter(p=>p[1]>=tableTop-.07)
+assert(Math.min(...chairHigh.map(depthCoord))>deskFront,'Chair back should stay outside desk')
+if(dwall==='right')assert(Math.max(...chairVerts.map(depthCoord))+dc.chair.pullOut<W-.15,'Pulled chair leaves the room')
+else assert(Math.max(...chairVerts.map(depthCoord))+dc.chair.pullOut<layout.front,'Pulled chair crosses loft front')
+console.log('Desk placement, post / beam clearance and chair alignment passed.')

@@ -1,9 +1,13 @@
 import {L,W,D,B,N,n,d,w,outline} from './geometry.js'
 import {planBed} from './furniture.js'
-export function plan(width,height,show,door=0,left=0,right=0){
+export function planTransform(width,height){
   const compact=height>520&&width<=980
   const u=Math.min((width-18)/(L+1.6),(height-(height<=520?123:compact?362:218))/(W+1.43))
   const x=(width-u*L)/2+u*.06,y=(height-u*W)/2+(compact?66:-8)
+  return {u,x,y}
+}
+export function plan(width,height,show,door=0,left=0,right=0){
+  const {u,x,y}=planTransform(width,height)
   const to=([a,b])=>[x+a*u,y+b*u]
   const pt=(a,b)=>to([a,b]).join(',')
   const path=pts=>pts.map(p=>to(p).join(',')).join(' ')

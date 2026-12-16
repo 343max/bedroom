@@ -1,19 +1,86 @@
 import * as T from 'three'
-import {clamp,H,W} from './geometry.js'
+import {clamp,H,W,w} from './geometry.js'
 
 export const state={stored:false,desk:true,pulled:false}
 export let bed,layout
 const loftParts=new Set(['FrontLadder','Loft','Surround','Mattress','Steps','Rails','Shade'])
-let desk
+let desk,active,deskBase,savedDesk
 const deskParts=new Set(['Desk','Chair','ChairShadow'])
 export const isFurnished=name=>loftParts.has(name)||deskParts.has(name)
 export const showPart=name=>deskParts.has(name)?state.desk:true
-const chairX=()=>layout.chair[0]+(state.pulled?desk.chair.pullOut:0)
+
+const wallYaw=wall=>wall==='right'?-Math.PI/2:0
+const deskOrigin=(wall,gap,along)=>wall==='right'
+  ?{x:along,z:gap,yaw:wallYaw(wall)}
+  :{x:gap,z:along,yaw:wallYaw(wall)}
+export const defaultAlong=wall=>wall==='right'
+  ?(.112+layout.header)/2
+  :w.offset+w.width/2
+
+export function chairPosition(){
+  const yaw=layout.chairYaw||0,extra=state.pulled?desk.chair.pullOut:0
+  return [layout.chair[0]+Math.cos(yaw)*extra,layout.chair[2]-Math.sin(yaw)*extra]
+}
+export function deskState(){
+  return {wall:layout.desk.wall||'window',gap:Math.round(layout.desk.gap*100),along:Math.round(layout.desk.along*100)}
+}
+export const isDeskChanged=()=>{
+  const now=deskState()
+  return now.wall!==savedDesk.wall||now.gap!==savedDesk.gap||now.along!==savedDesk.along
+}
+export function clampDesk({wall,gap,along}){
+  wall=wall==='right'?'right':'window'
+  const margin=.12,d=layout.desk,cm=v=>Math.round(v*100)
+  gap=clamp(cm(Number.isFinite(gap)?gap:0),0,30)/100
+  if(!Number.isFinite(along))along=defaultAlong(wall)
+  let lo,hi
+  if(wall==='right'){
+    lo=Math.ceil((.112+margin+d.width/2)*100)
+    hi=Math.floor((layout.header-margin-d.width/2)*100)
+  }else{
+    lo=Math.ceil((.115+margin+d.width/2)*100)
+    hi=Math.floor((layout.side-margin-d.width/2)*100)
+  }
+  hi=Math.max(lo,hi)
+  along=clamp(cm(along),lo,hi)/100
+  return {wall,gap,along}
+}
+export function setDeskPlacement(placement){
+  const target=clampDesk(placement)
+  const d=layout.desk,{wall,gap,along}=target
+  d.wall=wall;d.gap=gap;d.along=along
+  if(wall==='right'){
+    d.x=along-d.width/2;d.x1=along+d.width/2;d.z=gap;d.z1=gap+d.depth
+    layout.chair=[along,0,d.z1+.075];layout.chairYaw=-Math.PI/2
+  }else{
+    d.x=gap;d.x1=gap+d.depth;d.z=along-d.width/2;d.z1=along+d.width/2
+    layout.chair=[d.x1+.075,0,along];layout.chairYaw=0
+  }
+  if(active&&deskBase){
+    const mesh=active.getObjectByName('Desk')
+    if(mesh){
+      const p0=deskOrigin(deskBase.wall,deskBase.gap,deskBase.along)
+      const p1=deskOrigin(wall,gap,along)
+      const dy=p1.yaw-p0.yaw,c=Math.cos(dy),s=Math.sin(dy)
+      mesh.rotation.set(0,dy,0)
+      mesh.position.set(p1.x-(p0.x*c+p0.z*s),0,p1.z-(-p0.x*s+p0.z*c))
+    }
+  }
+  sync(active)
+  return deskState()
+}
+export function restoreDesk(){
+  return setDeskPlacement({wall:savedDesk.wall,gap:savedDesk.gap/100,along:savedDesk.along/100})
+}
 
 export function prepare(model){
   bed=model.userData.room.loft
   layout=model.userData.layout
   desk=layout.desk
+  active=model
+  if(layout.chairYaw==null)layout.chairYaw=wallYaw(desk.wall)
+  deskBase={wall:desk.wall||'window',gap:desk.gap,along:desk.along}
+  savedDesk={wall:deskBase.wall,gap:Math.round(deskBase.gap*100),along:Math.round(deskBase.along*100)}
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=512
   const ctx=canvas.getContext('2d')
@@ -40,14 +107,24 @@ export function prepare(model){
 export function sync(model){
   if(!model)return
   const ladder=model.getObjectByName('FrontLadder')
-  model.getObjectByName('Chair').position.x=chairX()
-  model.getObjectByName('ChairShadow').position.set(chairX(),.002,layout.chair[2])
+  const [cx,cz]=chairPosition()
+  const chair=model.getObjectByName('Chair')
+  chair.position.set(cx,0,cz);chair.rotation.y=layout.chairYaw||0
+  model.getObjectByName('ChairShadow').position.set(cx,.002,cz)
   const {stored}=state
   ladder.rotation.set(0,stored?Math.PI/2:0,stored?0:layout.tilt)
   ladder.position.set(stored?bed.ladder.wallX:layout.foot,.003,stored ? .057 : bed.ladder.center)
   const elem=id=>document.getElementById(id)
   elem('desk').setAttribute('aria-pressed',state.desk)
   elem('desk').title=`Desk · ${Math.round(desk.width*100)} × ${Math.round(desk.depth*100)} cm`
+  const wall=elem('deskWall'),action=elem('deskWallAction')
+  if(wall){
+    const right=layout.desk.wall==='right'
+    const title=right?'Move desk to the window wall':'Move desk to the right wall'
+    wall.title=title;wall.setAttribute('aria-label',title)
+    wall.disabled=!state.desk
+    if(action)action.textContent=right?'To window wall':'To right wall'
+  }
   elem('stored').setAttribute('aria-pressed',stored)
   elem('ladderAction').textContent=stored?'Attach ladder':'Store ladder'
   elem('below').textContent=bed.clearBelow.toFixed(2)+' m'
@@ -74,13 +151,15 @@ export function avoidFurniture([x,z]){
     if(!state.stored)block(layout.front-.105,center-width/2-.14,layout.foot+.15,center+width/2+.14)
   }
   if(state.desk){
-    const dx=x-chairX(),dz=z-layout.chair[2],dist=Math.hypot(dx,dz)
+    const [cx,cz]=chairPosition()
+    const dx=x-cx,dz=z-cz,dist=Math.hypot(dx,dz)
     if(dist<.415){
-      x=chairX()+.415*(dist?dx/dist:1)
-      z=layout.chair[2]+.415*(dist?dz/dist:0)
+      x=cx+.415*(dist?dx/dist:1)
+      z=cz+.415*(dist?dz/dist:0)
     }
+    const {x:x0,z:z0,x1,z1}=layout.desk
+    block(x0-.14,z0-.14,x1+.14,z1+.14)
   }
-  if(state.desk)block(-1,desk.z-.14,desk.x+desk.depth+.14,desk.z+desk.width+.14)
   return [x,z]
 }
 
@@ -115,14 +194,15 @@ export function planBed({u,to,pt,rect,label,font}){
     result+=`<rect x="${to([lx,lz])[0]-4}" y="${to([lx,lz])[1]-4}" width="${u*len+8}" height="${u*wide+8}" fill="transparent" data-part="FrontLadder"/>`
   }
   if(state.desk){
-    const {x,z,depth,width}=desk
-    result+=`<rect x="${to([x,z])[0]}" y="${to([x,z])[1]}" width="${depth*u}" height="${width*u}" rx="3" fill="#d3e2df" fill-opacity=".92" stroke="#528072" stroke-dasharray="5 3"/>`+label(x+depth*.39,z+width/2,'Desk',-90,font)
-    const [cx,cz]=to([chairX(),layout.chair[2]])
-    result+=`<g transform="translate(${cx} ${cz}) scale(${u})">
+    const {x,z,x1,z1,wall}=layout.desk
+    result+=`<rect data-part="Desk" x="${to([x,z])[0]}" y="${to([x,z])[1]}" width="${(x1-x)*u}" height="${(z1-z)*u}" rx="3" fill="#d3e2df" fill-opacity=".92" stroke="#528072" stroke-dasharray="5 3"/>`+
+      label((x+x1)/2,(z+z1)/2,'Desk',wall==='right'?0:-90,font)
+    const [cx,cz]=chairPosition(),angle=-((layout.chairYaw||0)*180/Math.PI)
+    const [cpx,cpz]=to([cx,cz])
+    result+=`<g transform="translate(${cpx} ${cpz}) rotate(${angle}) scale(${u})">
       <rect x="-.235" y="-.238" width=".45" height=".476" rx=".08" stroke="#455d53" stroke-width=".012" fill="#${desk.chair.fabric}"/>
       <path d="M.21 -.21 Q.29 0 .21 .21" stroke="#40574e" fill="none" stroke-width=".042" stroke-linecap="round"/>
-      <rect x="-.24" y="-.24" width=".54" height=".48" fill="transparent" data-part="Chair"/>
-    </g>`
+    </g><circle cx="${cpx}" cy="${cpz}" r="${.235*u}" fill="transparent" data-part="Chair"/>`
   }
   return result
 }

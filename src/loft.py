@@ -138,22 +138,49 @@ def loft(cfg, mat, box, face, cap, grain):
         prev=new
     cap('Mattress',linen,prev,True)
     cap('Mattress',pad,ring(base,.022),False)
-    # Placeholder desk centred on the measured window. The viewer can hide
-    # the desk independently from the loft and its two access points.
+    # Placeholder desk. It can stand against the window wall or the straight
+    # right-hand wall. Leave clearance around the loft posts and front beam.
     desk=cfg['desk']
-    dx=desk['wallGap']
-    dz=win['offset']+(win['width']-desk['width'])/2
-    ex,ez=dx+desk['depth'],dz+desk['width']
-    h=desk['height']
-    layout['desk']={**desk,'x':dx,'z':dz}
+    dkw,dkd,h=desk['width'],desk['depth'],desk['height']
+    gap=desk['wallGap']
+    wall=desk.get('wall','window')
+    assert wall in ('window','right')
+    if wall=='window':
+        along=desk.get('along',win['offset']+win['width']/2)
+        x0,x1=gap,gap+dkd
+        z0,z1=along-dkw/2,along+dkw/2
+        chair=[x1+.075,0,along]
+        chair_yaw=0
+    else:
+        along=desk.get('along',(.112+header)/2)
+        x0,x1=along-dkw/2,along+dkw/2
+        z0,z1=gap,gap+dkd
+        chair=[along,0,z1+.075]
+        chair_yaw=-math.pi/2
+    margin=.12
+    assert 0<=gap<=.30
+    assert 0<=x0 and x1<=cfg['length'] and 0<=z0 and z1<=side
+    for px,pz in layout['posts']:
+        dx=max(px-(x1), x0-(px+.09), 0)
+        dz=max(pz-(z1), z0-(pz+.09), 0)
+        assert math.hypot(dx,dz)>=margin-1e-9, 'Desk too close to a loft post or beam'
+    layout['desk']={**desk,'x':x0,'z':z0,'x1':x1,'z1':z1,'width':dkw,'depth':dkd,
+                   'wall':wall,'gap':gap,'along':along}
+    layout['chair']=chair
+    layout['chairYaw']=chair_yaw
+    def dbox(m,u0,u1,y0,y1,v0,v1,step=0):
+        if wall=='window':
+            box('Desk',m,gap+v0,gap+v1,y0,y1,along+u0,along+u1,step)
+        else:
+            box('Desk',m,along+u0,along+u1,y0,y1,gap+v0,gap+v1,step)
     desk_top=mat('Warm white laminate','f7f5ef')
     steel=mat('Desk legs','646e6b',metal=.22)
-    box('Desk',desk_top,dx,ex,h-.03,h,dz,ez,.05)
-    box('Desk',steel,dx+.03,ex-.03,h-.062,h-.03,dz+.03,ez-.03,.1)
-    for x in [dx+.045,ex-.045]:
-        for z in [dz+.045,ez-.045]:
-            box('Desk',steel,x-.018,x+.018,.014,h-.062,z-.018,z+.018,.06)
-            box('Desk',feet,x-.016,x+.016,0,.014,z-.016,z+.016)
+    dbox(desk_top,-dkw/2,dkw/2,h-.03,h,0,dkd,.05)
+    dbox(steel,-dkw/2+.03,dkw/2-.03,h-.062,h-.03,.03,dkd-.03,.1)
+    for u in [-dkw/2+.045,dkw/2-.045]:
+        for v in [.045,dkd-.045]:
+            dbox(steel,u-.018,u+.018,.014,h-.062,v-.018,v+.018,.06)
+            dbox(feet,u-.016,u+.016,0,.014,v-.016,v+.016)
     return layout,ash
 
 
@@ -165,8 +192,6 @@ def desk_chair(cfg,layout,mat,face,cap):
     chrome=mat('Brushed column','a0a9a5',metal=.45)
     tyre=mat('Soft caster','292e30')
     spec=cfg['desk']['chair']
-    layout['chair']=[layout['desk']['x']+cfg['desk']['depth']+.075,0,
-                     layout['desk']['z']+cfg['desk']['width']/2]
     h=spec['seatHeight']
 
     def cylinder(a,b,r,m,sides=12):

@@ -26,6 +26,7 @@ footer{bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translate
 #canvas,#labels,#plan{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #labels,#plan{pointer-events:none}
 #plan [data-part]{pointer-events:all;cursor:pointer}
+#plan [data-part=Desk]{cursor:grab}
 #canvas{cursor:grab}#canvas:active{cursor:grabbing}
 [hidden]{display:none!important}
 #status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
@@ -66,7 +67,7 @@ footer button{padding:0 8px;font-size:13px;gap:5px}footer .square{width:34px}.se
 #heightActions button{font-size:12px;padding:0 10px;justify-content:center;min-height:32px;border-radius:8px}
 #heightActions button:disabled{opacity:.7}
 @media(max-width:980px),(max-height:520px){
- #furniture{display:grid;grid-template-columns:repeat(2,auto)}
+ #furniture{display:grid;grid-template-columns:repeat(3,auto)}
  #clearance{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.24fr;gap:0 10px;padding:4px 8px 0;margin-top:0}
  #clearance label,#clearance .above,#clearance .swing{font-size:12px;white-space:nowrap}#clearance b{margin-left:5px}
  #clearance .above{grid-column:2;grid-row:1}
@@ -89,6 +90,7 @@ footer button{padding:0 8px;font-size:13px;gap:5px}footer .square{width:34px}.se
 <div class="panel" id="furniture">
 <button id="stored" data-icon="ladder" aria-pressed="false"><span id="ladderAction">Store ladder</span></button>
 <button id="desk" data-icon="desk" aria-pressed="true" title="Example desk, 110 × 56 cm">Desk</button>
+<button id="deskWall" data-icon="desk" title="Move desk to the right wall"><span id="deskWallAction">To right wall</span></button>
 <div id="clearance">
 <label for="height">Below bed <b id="below">—</b></label>
 <input id="height" type="range" min="170" max="225" step="1" value="205" disabled aria-label="Clear height below bed" />

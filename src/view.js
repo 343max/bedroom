@@ -4,8 +4,9 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {configure,L,W,H,D,N,B,n,w,d,area,clamp,constrain,eyeHeight} from './geometry.js'
 import {installOpenings,toggle as toggleOpening,angle,animate,aim,pointer,avoidDoor,isWindow} from './openings.js'
-import {state,prepare,sync,avoidFurniture,isFurnished,showPart,bed,layout} from './furniture.js'
-import {plan} from './plan.js'
+import {state,prepare,sync,avoidFurniture,isFurnished,showPart,bed,layout,deskState} from './furniture.js'
+import {plan,planTransform} from './plan.js'
+import {bindDesk,setDesk,toggleDeskWall} from './desk.js'
 
 const $=s=>document.querySelector(s)
 const icons={
@@ -36,7 +37,7 @@ function dialog(title,content){
 }
 $('#info').onclick=()=>model&&dialog('About this room',`
 <p><b>Loft bed</b> · ${fmt(bed.width)} × ${fmt(bed.length)}. The draft leaves ${fmt(bed.clearBelow)} below the beams and ${fmt(H-layout.mattressTop)} above the mattress. The platform reaches the wall except for a ${Math.round((layout.notch[1]-layout.notch[0])*100)} × ${Math.round(layout.start*100)} cm cutout for the windows. Heights and hardware are estimates.</p>
-<p>Click the front ladder to store or reattach it. Click the chair to pull it out or tuck it in. The desk is a ${Math.round(layout.desk.width*100)} × ${Math.round(layout.desk.depth*100)} cm placeholder, ${Math.round(layout.desk.height*100)} cm high.</p>
+<p>Click the front ladder to store or reattach it. Click the chair to pull it out or tuck it in. The desk is a ${Math.round(layout.desk.width*100)} × ${Math.round(layout.desk.depth*100)} cm placeholder, ${Math.round(layout.desk.height*100)} cm high. Use <b>To right wall</b> or drag the desk in Plan to move it between the window and right walls.</p>
 <p>The scan gives an estimated length of <b>${fmt(L)}</b>. Width changes from ${fmt(W)} at the window to ${fmt(B)} just past the recess and ${fmt(D)} at the door.</p>
 <p>The side recess runs ${fmt(N)}, is ${fmt(n.depth)} deep and has a ${fmt(n.head)} head.</p>
 <p><b>Window</b> · ${fmt(w.width)} measured between plaster sides. The sill is about ${fmt(w.sill)} high and the reveal is ${fmt(w.depth)} deep.</p>
@@ -94,9 +95,9 @@ function change(m){
   stick.hidden=!walk||!touch
   $('#measure').hidden=false
   $('#reset').hidden=m==='plan'
-  $('#hint').textContent=m==='plan'?'0.50 m grid  ·  Tap the arc to swing the door':walk?
+  $('#hint').textContent=m==='plan'?'0.50 m grid  ·  Drag the desk  ·  Tap the arc to swing the door':walk?
     (touch?'Drag to look  ·  Use the pad to move':'W A S D to move  ·  Drag to look  ·  Click the ladder or chair to move it'):
-    (touch?'Drag to orbit  ·  Pinch to zoom':'Drag to orbit  ·  Scroll to zoom  ·  Click the ladder or chair to move it')
+    (touch?'Drag to orbit  ·  Pinch to zoom':'Drag to orbit  ·  Scroll to zoom  ·  Click ladder or chair  ·  Drag desk in Plan')
 }
 function resize(){
   if(renderer.xr.isPresenting)return
@@ -117,7 +118,35 @@ function toggle(name){
 }
 for(const id of ['stored','desk'])$('#'+id).onclick=()=>toggle(id)
 for(const id of ['Door','Windows'])$('#'+id).onclick=()=>toggle(id)
-floorplan.onclick=e=>{if(e.target.dataset.part)toggle(e.target.dataset.part)}
+$('#deskWall').onclick=()=>{if(!state.desk)return;toggleDeskWall();dirty=true}
+floorplan.onclick=e=>{const part=e.target.dataset.part;if(part&&part!=='Desk')toggle(part)}
+const planPoint=e=>{
+  const {u,x,y}=planTransform(width,height),r=floorplan.getBoundingClientRect()
+  return [(e.clientX-r.left-x)/u,(e.clientY-r.top-y)/u]
+}
+let deskDrag=null
+floorplan.onpointerdown=e=>{
+  if(mode!=='plan'||!state.desk||e.target.dataset.part!=='Desk')return
+  const d=layout.desk,[px,pz]=planPoint(e)
+  deskDrag={id:e.pointerId,dx:px-(d.x+d.x1)/2,dz:pz-(d.z+d.z1)/2}
+  floorplan.setPointerCapture(e.pointerId);e.preventDefault()
+}
+floorplan.onpointermove=e=>{
+  if(!deskDrag||e.pointerId!==deskDrag.id)return
+  const [px,pz]=planPoint(e)
+  const cx=px-deskDrag.dx,cz=pz-deskDrag.dz
+  const wall=cz<cx?'right':'window'
+  const gap=(wall==='right'?cz:cx)-layout.desk.depth/2
+  setDesk({wall,gap:Math.round(gap*100),along:Math.round((wall==='right'?cx:cz)*100)})
+  dirty=true
+}
+const endDeskDrag=e=>{
+  if(!deskDrag||e.pointerId!==deskDrag.id)return
+  deskDrag=null
+  if(floorplan.hasPointerCapture(e.pointerId))floorplan.releasePointerCapture(e.pointerId)
+}
+floorplan.onpointerup=endDeskDrag
+floorplan.onpointercancel=endDeskDrag
 
 $('#measure').onclick=()=>{
   measured=!measured;$('#measure').setAttribute('aria-pressed',measured)
@@ -352,8 +381,13 @@ async function install(bytes){
     shadow.position.set(L/2,-.102,W/2+.03)
     $('#stats').textContent=area.toFixed(2)+' m²  ·  '+fmt(H)+' ceiling'
     scene.add(next);model=next
-    bindHeight(next,()=>{dirty=true},MODEL?null:sendHeight)
-    if(pendingHeight!=null)updateHeight(pendingHeight.cm,pendingHeight.extension)
+    bindHeight(next,()=>{dirty=true},MODEL?null:(action,cm,extension)=>sendState(action,cm,extension))
+    bindDesk(()=>{dirty=true},MODEL?null:()=>sendState('preview',$('#height').valueAsNumber,$('#extension').valueAsNumber))
+    if(pendingPreview){
+      const {cm,extension,desk}=pendingPreview
+      updateHeight(cm,extension)
+      if(desk)setDesk(desk,false)
+    }
     if(previous){
       scene.remove(previous);dispose(previous)
       if(!vrSession&&mode==='walk'){
@@ -368,22 +402,23 @@ async function install(bytes){
     if(!MODEL)live('● Live · revision '+id)
   }catch(e){console.error(e);if(!model)$('#status').textContent='Could not load the bedroom.';else live('Update failed')}
 }
-let socket,pendingHeight=null
-function sendHeight(action,cm,extension){
+let socket,pendingPreview=null
+function sendState(action,cm,extension){
   if(socket?.readyState!==WebSocket.OPEN)return false
-  socket.send(JSON.stringify({action,cm,extension}))
+  socket.send(JSON.stringify({action,cm,extension,desk:deskState()}))
   return true
 }
 function connect(){
   socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live')
   socket.binaryType='arraybuffer'
   socket.onmessage=({data})=>{
-    if(typeof data!=='string'){pendingHeight=null;install(data);return}
+    if(typeof data!=='string'){pendingPreview=null;install(data);return}
     if(data==='error'){heightError();live('Update failed · check terminal');return}
     const msg=JSON.parse(data)
     if(msg.action==='preview'){
-      pendingHeight=msg
+      pendingPreview=msg
       updateHeight(msg.cm,msg.extension)
+      if(msg.desk)setDesk(msg.desk,false)
     }
   }
   socket.onclose=()=>{heightError();live('Reconnecting…');setTimeout(connect,1400)}

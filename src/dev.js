@@ -10,6 +10,15 @@ function metadata(buffer){
 }
 let settings=metadata(latest)
 let html=await bundle()
+function validDesk(desk,front,room,layout){
+  if(!desk||!['window','right'].includes(desk.wall))return false
+  if(!Number.isInteger(desk.gap)||desk.gap<0||desk.gap>30)return false
+  if(!Number.isInteger(desk.along))return false
+  const margin=.12,width=room.desk.width
+  const lo=desk.wall==='right'?.112+margin+width/2:.115+margin+width/2
+  const hi=desk.wall==='right'?front-.099-margin-width/2:layout.side-margin-width/2
+  return hi>=lo&&desk.along>=lo*100-1e-6&&desk.along<=hi*100+1e-6
+}
 const port=Number(process.env.PORT||8080)
 // Tailgate terminates TLS before proxying to loopback. Only trust the
 // configured external origin, never an arbitrary forwarded Host header.
@@ -40,7 +49,7 @@ const server=Bun.serve({
       if(preview)ws.send(preview)
     },
     message(ws,data){
-      if(typeof data!=='string'||data.length>120)return
+      if(typeof data!=='string'||data.length>220)return
       try{
         const msg=JSON.parse(data)
         const {action,cm}=msg
@@ -48,16 +57,22 @@ const server=Bun.serve({
         const extension=msg.extension??room.loft.extensionCm
         if(!Number.isInteger(extension)||extension<layout.minExtension||extension>layout.maxExtension)return
         if(!Number.isInteger(cm)||cm<170||cm>225)return
+        const desk=msg.desk
+        if(!validDesk(desk,room.loft.basePlatformWidth+extension/100,room,layout))return
         if(action==='preview'){
-          preview=JSON.stringify({action,cm,extension})
+          preview=JSON.stringify({action,cm,extension,desk})
           ws.publish('room',preview)
         }else if(action==='save'){
-          // Save only the two numeric loft settings. Preserve unrelated manual edits.
+          // Save the loft and desk placement. Preserve unrelated manual edits.
           const text=readFileSync('room.json','utf8')
           const cfg=JSON.parse(text)
           if(cfg.height-cm/100-cfg.loft.platformThickness<.4)throw Error('Insufficient height')
-          const next=text.replace(/("clearBelow"\s*:\s*)[\d.]+/,(_,key)=>key+(cm/100).toFixed(2))
-            .replace(/("extensionCm"\s*:\s*)-?\d+/,(_,key)=>key+extension)
+          cfg.loft.clearBelow=cm/100
+          cfg.loft.extensionCm=extension
+          cfg.desk.wall=desk.wall
+          cfg.desk.wallGap=desk.gap/100
+          cfg.desk.along=desk.along/100
+          const next=JSON.stringify(cfg,null,2)+'\n'
           const nextBed=JSON.parse(next).loft
           if(nextBed.clearBelow!==cm/100||nextBed.extensionCm!==extension)throw Error('Cannot update loft')
           writeFileSync('room.json',next)

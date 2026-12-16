@@ -252,7 +252,10 @@ for name,prims in groups.items():
     node=dict(name=name,mesh=mesh)
     index=add('nodes',node)
     g['scenes'][0]['nodes'].append(index)
-    if name=='Chair':node.update(translation=layout['chair'])
+    if name=='Chair':
+        node.update(translation=layout['chair'])
+        yaw=layout.get('chairYaw',0)
+        if yaw:node['rotation']=[0,math.sin(yaw/2),0,math.cos(yaw/2)]
     if name=='FrontLadder':
         t=layout['tilt']*.5
         node.update(translation=[layout['foot'],.003,b['ladder']['center']],rotation=[0,0,math.sin(t),math.cos(t)])

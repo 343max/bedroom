@@ -1,6 +1,6 @@
 # Bedroom
 
-An editable reconstruction of the bedroom with a white loft bed, removable ladder and window desk. The source scan and design drawings stay outside Git. The empty shell with operable door and windows is preserved at Git tag `empty-room` (commit `dbc3a13`).
+An editable reconstruction of the bedroom with a white loft bed, removable ladder and a desk that can move between the window wall and the straight right-hand wall. The source scan and design drawings stay outside Git. The empty shell with operable door and windows is preserved at Git tag `empty-room` (commit `dbc3a13`).
 
 - Open the hosted viewer at [343max.github.io/bedroom](https://343max.github.io/bedroom/). Every push to `main` rebuilds and deploys it through GitHub Pages.
 - Open [viewer/index.html](viewer/index.html) directly for an offline walkthrough. The GLB is embedded. The saved page is a snapshot.
@@ -15,16 +15,18 @@ Drag **Platform width** to move the front edge, rail and pair of posts toward or
 
 The front ladder stays attached until you choose to store it. The virtual door can pass through the ladder to show potential conflicts. The displayed clearance applies only to the platform. The widest setting leaves about 2.6 cm of estimated clearance to the platform. This margin is for visual comparison and needs checking on site.
 
-In the live viewer, dragging either slider sends the preview to other connected viewers, including an active Quest session. Use **Revert** to return to the saved dimensions. **Save both** updates `loft.clearBelow` in metres and `loft.extensionCm` in centimetres relative to the original platform in `room.json` and regenerates the GLB with the new ladder geometry. Run `bun run build` to refresh the offline snapshot. Offline changes are previews only.
+In the live viewer, dragging either slider or moving the desk sends the preview to other connected viewers, including an active Quest session. Use **Revert** to return to the saved dimensions and desk placement. **Save both** updates `loft.clearBelow` in metres, `loft.extensionCm` in centimetres relative to the original platform and the desk placement in `room.json`, then regenerates the GLB. Run `bun run build` to refresh the offline snapshot. Offline changes are previews only.
 
 ## Loft bed study
 
 The model follows the layout of Anna Bormann’s Variant 4 with a 180 × 200 cm mattress. The platform meets the window wall on both sides of a 109 cm wide, 20 cm deep cutout. The mattress remains rectangular. The fixed steps occupy the side recess. The graphite railing runs along the exposed front edge, with a central opening for the white ladder.
 
-- The loft bed stays visible in every view. **Desk** shows or hides the window desk and chair.
+- The loft bed stays visible in every view. **Desk** shows or hides the desk and chair.
 - **Store ladder** places the front ladder upright against the long wall. Click the ladder in either position to switch. In Quest, aim at a rung or upright and press the trigger.
-- Click the sage chair to pull it out by 48 cm or tuck it in. The desk is centred under the window. Its sample dimensions are 110 × 56 × 74 cm. The chair seat is 46 cm high. The chair and ladder also move when selected in Plan.
-- The GLB starts with the chair tucked and the front ladder attached. The viewer preserves furniture settings across live geometry updates. Edit `loft` and `desk` in [room.json](room.json) or [src/loft.py](src/loft.py) for the next iteration.
+- Click the sage chair to pull it out by 48 cm or tuck it in. Its seat is 46 cm high. The chair and ladder also move when selected in Plan.
+- The desk sample dimensions are 110 × 56 × 74 cm. It starts against the straight right-hand wall under the loft, rotated so the chair faces the wall. Its centre sits midway between the two right-wall posts, leaving about 42 cm of clearance to each post and the front beam.
+- Click **To window wall** / **To right wall** to switch walls, or drag the desk in Plan. Dragging along the right wall keeps at least 12 cm clearance from the loft posts and front beam. Dragging perpendicular to either wall changes the gap from the wall between 0 and 30 cm. The chair follows and rotates with the desk.
+- The GLB starts with the chair tucked and the front ladder attached. The viewer preserves furniture settings across live geometry updates. Edit `loft` and `desk` in [room.json](room.json) or [src/loft.py](src/loft.py) for the next iteration. For the desk, `desk.wall` is `window` or `right`, `desk.wallGap` is the distance from that wall in metres and `desk.along` is the optional centre position along the wall in metres.
 
 The deck has a 19 mm wood sheet over six exposed white joists, with additional beams around the opening and stair return. The mattress sits on 16 slats over three rails. The number, sizes and spacing of these pieces are visual estimates. The height slider measures to the underside of the beams.
 
@@ -82,7 +84,7 @@ bun run build
 bun run dev
 ```
 
-Bun handles bundling, the dev server and model updates. It invokes the local Python environment for mesh generation and procedural wood textures. Three.js renders the GLB and handles WebXR. `bun run check` validates the GLB and compares its footprint, floor and ceiling elevations, window width and embedded settings to the input. It also checks movement bounds, the front rail, mattress dimensions, desktop, chair, and the window and door swing envelopes.
+Bun handles bundling, the dev server and model updates. It invokes the local Python environment for mesh generation and procedural wood textures. Three.js renders the GLB and handles WebXR. `bun run check` validates the GLB and compares its footprint, floor and ceiling elevations, window width and embedded settings to the input. It also checks movement bounds, the front rail, mattress dimensions, desktop dimensions and post clearance, chair tuck and pull-out, and the window and door swing envelopes.
 
 ## How to read the measurements
 

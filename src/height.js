@@ -1,4 +1,4 @@
-import {bed,layout,sync} from './furniture.js'
+import {bed,layout,sync,isDeskChanged,restoreDesk,clampDesk,setDeskPlacement} from './furniture.js'
 import {H} from './geometry.js'
 
 const slider=document.querySelector('#height')
@@ -8,6 +8,10 @@ const save=document.querySelector('#saveHeight')
 const actions=document.querySelector('#heightActions')
 let savedExtension,front,posts,foot,mattressX
 let model,original,redraw,send,loft,stairs,ladder
+
+export function refreshActions(){
+  if(actions&&Number.isFinite(original))actions.hidden=slider.valueAsNumber===Math.round(original*100)&&extension.valueAsNumber===savedExtension&&!isDeskChanged()
+}
 
 // Preview from the same reference positions on every input. Only stretch
 // posts below the deck, never the mattress, platform thickness or rail.
@@ -75,12 +79,16 @@ export function updateHeight(cm,extra=savedExtension){
   shade.position.x=1.325*shade.scale.x
   stairs.scale.y=deck/oldDeck
   ladder.scale.y=Math.hypot(deck,run)/Math.hypot(oldDeck,run)
+  if(layout.desk.wall==='right'){
+    const t=clampDesk({wall:'right',gap:layout.desk.gap,along:layout.desk.along})
+    if(t.gap!==layout.desk.gap||t.along!==layout.desk.along)setDeskPlacement(t)
+  }
   sync(model)
   slider.value=cm
   slider.setAttribute('aria-valuetext',cm+' cm below bed, '+Math.round((H-layout.mattressTop)*100)+' cm above mattress')
   extension.value=extra
   extension.setAttribute('aria-valuetext',document.getElementById('platformWidth').textContent+' wide, '+document.getElementById('doorGap').textContent+' to door swing')
-  actions.hidden=cm===Math.round(original*100)&&extra===savedExtension
+  refreshActions()
   redraw()
 }
 slider.oninput=extension.oninput=()=>{
@@ -89,6 +97,7 @@ slider.oninput=extension.oninput=()=>{
   send?.('preview',cm,extension.valueAsNumber)
 }
 restore.onclick=()=>{
+  restoreDesk()
   updateHeight(Math.round(original*100),savedExtension)
   send?.('preview',slider.valueAsNumber,savedExtension)
 }
