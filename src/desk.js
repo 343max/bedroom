@@ -1,4 +1,4 @@
-import {layout,state,setDeskPlacement,deskState,defaultAlong} from './furniture.js'
+import {layout,state,setDeskPlacement,deskState,defaultAlong,deskPresets,deskAtRight} from './furniture.js'
 import {refreshActions} from './height.js'
 
 let redraw,send
@@ -19,11 +19,7 @@ export function setDesk(desk,notify=true){
   if(notify)send?.()
   return next
 }
-export function toggleDeskWall(){
-  const wall=layout.desk.wall==='right'?'window':'right'
-  return setDesk({
-    wall,
-    gap:Math.round(layout.desk.gap*100),
-    along:Math.round(defaultAlong(wall)*100)
-  })
+export function toggleDeskPosition(){
+  const presets=deskPresets()
+  return setDesk(deskAtRight()?presets.window:presets.right)
 }

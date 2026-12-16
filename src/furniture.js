@@ -24,6 +24,16 @@ export function chairPosition(){
 export function deskState(){
   return {wall:layout.desk.wall||'window',gap:Math.round(layout.desk.gap*100),along:Math.round(layout.desk.along*100)}
 }
+export function deskPresets(){
+  return {
+    window:{wall:'window',gap:5,along:Math.round((w.offset+w.width/2)*100+1e-6)},
+    right:{wall:'window',gap:24,along:Math.round(layout.desk.width/2*100+1e-6)}
+  }
+}
+export function deskAtRight(){
+  const now=deskState(),p=deskPresets().right
+  return now.wall===p.wall&&Math.abs(now.gap-p.gap)<=1&&Math.abs(now.along-p.along)<=1
+}
 export const isDeskChanged=()=>{
   const now=deskState()
   return now.wall!==savedDesk.wall||now.gap!==savedDesk.gap||now.along!==savedDesk.along
@@ -35,15 +45,15 @@ export function clampDesk({wall,gap,along}){
   if(!Number.isFinite(along))along=defaultAlong(wall)
   let lo,hi
   if(wall==='right'){
-    lo=Math.ceil((.112+margin+d.width/2)*100)
-    hi=Math.floor((layout.header-margin-d.width/2)*100)
+    lo=Math.ceil((.112+margin+d.width/2)*100-1e-9)
+    hi=Math.floor((layout.header-margin-d.width/2)*100+1e-9)
   }else if(gap>=.112+margin-1e-9){
     // Forward of the corner post: the desk can touch the straight right wall.
-    lo=Math.ceil((d.width/2)*100)
-    hi=Math.floor((layout.side-.02-d.width/2)*100)
+    lo=Math.ceil((d.width/2)*100-1e-9)
+    hi=Math.floor((layout.side-.02-d.width/2)*100+1e-9)
   }else{
-    lo=Math.ceil((.115+margin+d.width/2)*100)
-    hi=Math.floor((layout.side-.10-margin-d.width/2)*100)
+    lo=Math.ceil((.115+margin+d.width/2)*100-1e-9)
+    hi=Math.floor((layout.side-.10-margin-d.width/2)*100+1e-9)
   }
   hi=Math.max(lo,hi)
   along=clamp(cm(along),lo,hi)/100
@@ -123,11 +133,11 @@ export function sync(model){
   elem('desk').title=`Desk · ${Math.round(desk.width*100)} × ${Math.round(desk.depth*100)} cm`
   const wall=elem('deskWall'),action=elem('deskWallAction')
   if(wall){
-    const right=layout.desk.wall==='right'
-    const title=right?'Move desk to the window wall':'Move desk to the right wall'
+    const right=deskAtRight()
+    const title=right?'Move desk in front of the window':'Move desk to the right against the wall'
     wall.title=title;wall.setAttribute('aria-label',title)
     wall.disabled=!state.desk
-    if(action)action.textContent=right?'To window wall':'To right wall'
+    if(action)action.textContent=right?'To window':'To the right'
   }
   elem('stored').setAttribute('aria-pressed',stored)
   elem('ladderAction').textContent=stored?'Attach ladder':'Store ladder'

@@ -77,7 +77,7 @@ export function hit(model){
     let part=h.object
     while(part.parent!==model)part=part.parent
     if(part.name==='Shade'||part.name==='ChairShadow')continue
-    if(part.name==='FrontLadder'||part.name==='Chair')return {name:part.name,point:h.point}
+    if(part.name==='FrontLadder'||part.name==='Chair'||part.name==='Desk')return {name:part.name,point:h.point}
     if(part===guide){
       const p=door().position
       if(h.point.x>p.x||h.point.z>p.z||Math.hypot(h.point.x-p.x,h.point.z-p.z)>d.width)continue
