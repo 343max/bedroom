@@ -190,6 +190,12 @@ export function planBed({u,to,pt,rect,label,font}){
     const [a,c]=to([x,z])
     result+=`<path d="M${pt(0,.012)} L${pt(front,.012)} L${pt(front,end)} L${pt(back,end)} L${pt(back,side)} L${pt(0,side)} L${pt(0,far)} L${pt(start,far)} L${pt(start,near)} L${pt(0,near)} Z" fill="#e3e7e5" fill-opacity=".72" stroke="#708079"/>
       <rect x="${a}" y="${c}" width="${width*u}" height="${length*u}" rx="${u*.068}" stroke="#ac9e85" fill="#fffdf7"/>
+      ${[0,1].map(i=>{
+        const left=a+i*u*width/2
+        return `<rect x="${left+.065*u}" y="${c+.016*u}" width="${(width/2-.13)*u}" height="${.43*u}" rx="${.065*u}" fill="#f8f5ed" stroke="#dad5c9"/>
+          <rect x="${left+.018*u}" y="${c+.47*u}" width="${(width/2-.036)*u}" height="${(length-.5)*u}" rx="${.05*u}" fill="#dae6ec"/>
+          <path d="M${left+.018*u} ${c+.65*u} h${(width/2-.036)*u}" stroke="#b3c9d4"/>`
+      }).join('')}
       ${label(midX,midZ,'Loft bed',0,size*1.25)}
       ${label(midX,midZ+1.65*size/u,Math.round(width*100)+' × '+Math.round(length*100)+' cm',0,size,'#766957')}`
     result+=`<path d="M${pt(0,near)} H${to([start,near])[0]} V${to([start,far])[1]} H${to([0,far])[0]}" fill="none" stroke="#975827" stroke-width="2"/>`

@@ -118,6 +118,17 @@ assert(limits(verts('Rails'),0)[0]>layout.front-.06,'Only the front edge should 
 near(limits(mattress,0)[0],layout.mattressOrigin[0])
 near(limits(mattress,2)[0],layout.mattressOrigin[1])
 near(layout.front-limits(mattress,0)[1],b.frontInset)
+const bedding=gltf.nodes.find(node=>node.name==='Mattress').children.map(id=>gltf.nodes[id].name)
+assert.deepEqual(bedding.slice().sort(),['Blanket1','Blanket2','Pillow1','Pillow2'])
+for(const name of bedding){
+  const piece=verts(name)
+  const [left,right]=limits(piece,0),[head,foot]=limits(piece,2)
+  const start=mx+(name.endsWith('1')?0:b.width/2)
+  near(limits(piece,1)[0],layout.mattressTop)
+  assert(left>=start&&right<=start+b.width/2&&head>=0&&foot<=mz+b.length)
+  if(name.startsWith('Pillow'))assert(head<mz&&foot<.51,'Pillows must lie beside the straight right wall')
+}
+console.log('Paired pillows and blankets attached to the mattress passed.')
 const surround=limits(verts('Surround'),0)
 near(surround[0],layout.mattressOrigin[0]-.008)
 near(surround[1],layout.front-b.frontInset+.008)

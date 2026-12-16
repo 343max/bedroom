@@ -3,7 +3,7 @@ import io, json, math, struct
 from pathlib import Path
 from collections import defaultdict
 import numpy as np
-from loft import loft, desk_chair
+from loft import loft, desk_chair, bedding
 from PIL import Image
 
 cfg = json.loads(Path('room.json').read_text())
@@ -199,6 +199,7 @@ def cap(group,m,ring,up):
 
 layout,ash=loft(cfg,mat,box,face,cap,texture(None))
 desk_chair(cfg,layout,mat,face,cap)
+linens=bedding(cfg,layout,mat,batches)
 g['scenes'][0]['extras']['layout']=layout
 groups=defaultdict(list)
 for (name,m),parts in batches.items():
@@ -251,7 +252,11 @@ for name,prims in groups.items():
     mesh=add('meshes',dict(name=name,primitives=prims))
     node=dict(name=name,mesh=mesh)
     index=add('nodes',node)
-    g['scenes'][0]['nodes'].append(index)
+    if name in linens:
+        mattress_node.setdefault('children',[]).append(index)
+    else:
+        g['scenes'][0]['nodes'].append(index)
+    if name=='Mattress':mattress_node=node
     if name=='Chair':
         node.update(translation=layout['chair'])
         yaw=layout.get('chairYaw',0)

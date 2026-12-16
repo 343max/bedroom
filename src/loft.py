@@ -261,3 +261,74 @@ def desk_chair(cfg,layout,mat,face,cap):
     cushion(.225,.238,.078,lambda x,y,z:[x-.01,h-.074+y,z],.074)
     # Rotate the same rounded profile upright, bow it around the sitter.
     cushion(.195,.227,.098,lambda x,y,z:[.266+.11*x-y-.78*z*z,h+.252+x,z],.052)
+
+
+def bedding(cfg, layout, mat, batches):
+    """Soft goods in mattress coordinates, parented to the mattress in glTF."""
+    bed = cfg['loft']
+    x0,z0 = layout['mattressOrigin']
+    y0 = layout['mattressTop']
+    half = bed['width']/2
+    cotton = mat('Ivory percale','fbf7ef')
+    linen = mat('Washed blue linen','819fb0')
+    pieces = []
+
+    def textile(name, material, x, z, height, shade):
+        # Shared vertices give the fabric smooth normals. Close the perimeter
+        # with a tucked-under rim and a flat underside against the mattress.
+        pieces.append(name)
+        p = np.stack((x,y0+height,z),axis=-1)
+        dv,du = np.gradient(p,axis=(0,1))
+        normals = np.cross(dv,du)
+        normals /= np.linalg.norm(normals,axis=-1,keepdims=True)
+        grid = np.arange(x.size).reshape(x.shape)
+        a,b,c,d = grid[:-1,:-1],grid[1:,:-1],grid[1:,1:],grid[:-1,1:]
+        triangles = np.stack((a,b,c,a,c,d),axis=-1).ravel()
+        rim = np.r_[grid[:-1,0],grid[-1,:-1],grid[:0:-1,-1],grid[0,:0:-1]]
+        points = p.reshape(-1,3)
+        lower = points[rim].copy()
+        center = np.array([x.mean(),y0,z.mean()])
+        lower = center+(lower-center)*[.985,0,.985]
+        points = np.vstack((points,lower,center))
+        inner = np.arange(len(rim))+x.size
+        sides = np.stack((rim,inner,np.roll(inner,-1),rim,np.roll(inner,-1),np.roll(rim,-1),
+                          inner,len(points)-1+np.zeros_like(inner),np.roll(inner,-1)),axis=-1)
+        down = np.tile([0.,-1.,0.],(len(rim)+1,1))
+        normal = np.vstack((normals.reshape(-1,3),down))
+        rgb = np.vstack((shade.reshape(-1,3),np.full((len(rim)+1,3),.40)))
+        batches[name,material].append((points,normal,points[:,[0,2]],rgb,np.r_[triangles,sides.ravel()]))
+
+    for i in range(2):
+        cx = x0+half*(i+.5)
+        phase = i*2.35
+        # Plump centres, a pinched seam and small gathers along the edges.
+        v,u = np.mgrid[-1:1:29j,-1:1:43j]
+        x = cx+u*(half-.13)*.5*(1-.055*v**8)+.004*np.sin(5*v+phase)
+        z = .248+.234*v*(1-.076*u**8)+.008*u*(1-2*i)
+        puff = ((1-u**2)*(1-v**2)).clip(0)**.46
+        crease = np.exp(-5*(1-abs(u)))*np.sin(21*v+4*u+phase)
+        crease += np.exp(-6*(1-abs(v)))*np.sin(32*u-5*v+phase)
+        h = .018+.131*puff+.012*crease*puff-.009*puff*np.exp(-6*(u*u+v*v))
+        tone = (.60+.37*puff+.045*crease)[...,None]*np.array([1,.99,.97])
+        textile('Pillow'+str(i+1),cotton,x,z,h,tone)
+
+        # The two throws have distinct drape and slightly uneven folded cuffs.
+        t,u = np.mgrid[0:1:77j,-1:1:45j]
+        head = .49+.012*i+.011*np.sin(3*u+phase)
+        foot = z0+bed['length']-.029
+        x = cx+u*(half-.033)*.5*(1-.045*(2*t-1)**14)
+        x += .007*np.sin(11*t+phase)+.003*np.cos(26*t+u)
+        z = head+(foot-head)*t+.012*np.sin(4*u+phase)*t-.024*u**10*(2*t-1)
+        loft = ((1-u**10)*(1-(2*t-1)**18)).clip(0)**.46
+        wave = np.sin(11*u+4*t+phase+1.4*np.sin(8*t))
+        folds = .010*wave+.005*np.sin(18*u-13*t+phase)+.004*np.sin(26*t+3*u)
+        cuff = .122+.008*np.sin(3*u+phase)
+        roll = np.exp(-((t-cuff)/.018)**2)
+        h = .011+loft*(.042+folds+.019*(t<cuff)+.024*roll)
+        # Light reverse fabric at the fold, with a woven double stripe.
+        reverse = np.clip((cuff-t)*170+.5,0,1)
+        stripe = np.exp(-((t-cuff+.026)/.006)**2)+.55*np.exp(-((t-cuff+.048)/.005)**2)
+        tone = (.64+.28*loft+.035*wave-.15*stripe-.24*np.exp(-((t-cuff-.018)/.011)**2))
+        rgb = tone[...,None]*np.array([.88,.96,1]) + reverse[...,None]*np.array([.52,.34,.23])
+        textile('Blanket'+str(i+1),linen,x,z,h,rgb.clip(0,1))
+    return pieces
