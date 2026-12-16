@@ -36,7 +36,7 @@ def accessor(a,dim,position=False):
     return add('accessors',info)
 
 # Seamless long grain. Boards run in the short direction, as in the scan.
-def texture(floor):
+def texture(rgb,boards=False,contrast=1):
     rng=np.random.default_rng(16)
     h,w=1024,1024
     def noise(a,b):
@@ -48,7 +48,7 @@ def texture(floor):
     grain=noise(640,15)*.042+noise(150,7)*.043+noise(25,4)*.028
     grain+=np.sin(.33*u+np.sin(.12*u)*2.8+noise(18,6))*0.034
     grain+=rng.normal(0,.026,(h,w))+.024*np.sin(1.9*u)
-    if floor:
+    if boards:
         for i in range(8):
             sl=slice(128*i,128*i+128)
             grain[:,sl]+=rng.uniform(-.073,.058)
@@ -58,10 +58,7 @@ def texture(floor):
             seam=rng.integers(h)
             grain[seam,sl]-=.25
             grain[seam:,sl]+=.04
-        rgb=[192,151,108]
-    elif floor is None: rgb=[251,251,251];grain*=.18
-    else: rgb=[175,115,68]
-    im=Image.fromarray(np.clip((grain[:,:,None]+1)*rgb,0,255).astype('uint8'))
+    im=Image.fromarray(np.clip((grain[:,:,None]*contrast+1)*rgb,0,255).astype('uint8'))
     f=io.BytesIO()
     im.save(f,'JPEG',quality=90)
     return add('textures',{'source':add('images',dict(mimeType='image/jpeg',bufferView=view(f.getvalue())))})
@@ -75,8 +72,8 @@ def mat(name,color,tex=None,metal=0,emit=None):
 wall=mat("Chalk plaster",cfg["paint"])
 trim=mat('Painted timber','fffdf4')
 cut=mat('Section','afa798')
-oak=mat('Oak boards','ffffff',texture(True))
-wood=mat('Honey oak','ffffff',texture(False))
+oak=mat('Oak boards','ffffff',texture([192,151,108],boards=True))
+wood=mat('Honey oak','ffffff',texture([175,115,68]))
 dark=mat('Panel bevel','ccad91',1)
 brass=mat('Aged brass','b08749',metal=.48)
 glass=mat('Diffuse daylight','accad9',emit=[.53,.61,.68])
@@ -216,7 +213,8 @@ def cap(group,m,ring,up):
     color=np.tile([.91,.91,.9],(len(p),1))
     batches[group,m].append((p,normal,p[:,[0,2]],color,ids.ravel()))
 
-layout,ash=loft(cfg,mat,box,face,cap,texture(None))
+desk_oak=mat('Light oak desktop','ffffff',texture(list(bytes.fromhex(cfg['desk']['woodColor']))))
+layout,ash=loft(cfg,mat,box,face,cap,texture([251,251,251],contrast=.18),desk_oak)
 desk_chair(cfg,layout,mat,face,cap)
 linens=bedding(cfg,layout,mat,batches)
 g['scenes'][0]['extras']['layout']=layout
@@ -246,12 +244,12 @@ for (name,m),parts in batches.items():
         layout['doorLimit']=min(layout.get('doorLimit',L),hinges[name][0][0]-radius)
     attrs=dict(POSITION=accessor(coords,3,True),NORMAL=accessor(np.vstack(norm),3),
                COLOR_0=accessor(np.vstack(col),3))
-    if m==ash:
+    if m in (ash,desk_oak):
         # Grain follows the longest dimension on each face.
         for points,tex in zip(p,uv):
             axes=np.argsort(np.ptp(points,axis=0))
             tex[:]=points[:,axes[-2:]]/[.95,2.1]
-    if m in (oak,wood,dark,ash):attrs['TEXCOORD_0']=accessor(np.vstack(uv),2)
+    if m in (oak,wood,dark,ash,desk_oak):attrs['TEXCOORD_0']=accessor(np.vstack(uv),2)
     groups[name].append(dict(attributes=attrs,indices=accessor(indices,1),material=m))
 # Keep a 2 cm modelling margin at the swing and at least 7 cm of
 # platform past the mattress for its surround and the rail feet.

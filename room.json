@@ -26,6 +26,7 @@
     "casing": 0.13
   },
   "desk": {
+    "woodColor": "cca47b",
     "width": 1.2,
     "depth": 0.8,
     "height": 0.74,

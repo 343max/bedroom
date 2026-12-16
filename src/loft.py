@@ -3,7 +3,7 @@ import math
 import numpy as np
 
 
-def loft(cfg, mat, box, face, cap, grain):
+def loft(cfg, mat, box, face, cap, grain, desk_top):
     b = cfg['loft']
     clear, depth = b['clearBelow'], b['platformThickness']
     top = clear + depth
@@ -200,7 +200,6 @@ def loft(cfg, mat, box, face, cap, grain):
             box('Desk',m,gap+v0,gap+v1,y0,y1,along+u0,along+u1,step)
         else:
             box('Desk',m,along+u0,along+u1,y0,y1,gap+v0,gap+v1,step)
-    desk_top=mat('Warm white laminate','f7f5ef')
     steel=mat('Desk legs','646e6b',metal=.22)
     dbox(desk_top,-dkw/2,dkw/2,h-.03,h,0,dkd,.05)
     dbox(steel,-dkw/2+.03,dkw/2-.03,h-.062,h-.03,.03,dkd-.03,.1)

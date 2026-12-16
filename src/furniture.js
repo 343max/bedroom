@@ -223,7 +223,7 @@ export function planBed({u,to,pt,rect,label,font}){
   }
   if(state.desk){
     const {x,z,x1,z1,wall}=layout.desk
-    result+=`<rect data-part="Desk" x="${to([x,z])[0]}" y="${to([x,z])[1]}" width="${(x1-x)*u}" height="${(z1-z)*u}" rx="3" fill="#d3e2df" fill-opacity=".92" stroke="#528072" stroke-dasharray="5 3"/>`+
+    result+=`<rect data-part="Desk" x="${to([x,z])[0]}" y="${to([x,z])[1]}" width="${(x1-x)*u}" height="${(z1-z)*u}" rx="3" fill="#${desk.woodColor}" fill-opacity=".75" stroke="#946c45" stroke-dasharray="5 3"/>`+
       label((x+x1)/2,(z+z1)/2,'Desk',wall==='right'?0:-90,font)
     const [cx,cz]=chairPosition(),angle=-((layout.chairYaw||0)*180/Math.PI)
     const [cpx,cpz]=to([cx,cz])
