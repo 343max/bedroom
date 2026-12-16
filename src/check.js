@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {ladderAt,beginWalkClimb,walkPose} from './walk.js'
 import validator from 'gltf-validator'
 import {BufferGeometry,BufferAttribute,Mesh,Raycaster,Vector3} from 'three'
 import cfg from '../room.json' with {type:'json'}
@@ -175,6 +176,39 @@ assert(limits(verts('Steps'),1)[0]>sb.height-.08,'Lowest stair treads were not r
   assert(hit&&hit.distance>sb.z1-sb.z0-.03,'Stair box front should be open')
 }
 console.log('Open-front stair storage box, removed lowest treads and new entry height passed.',(sb.height*100).toFixed(1),'cm')
+// Check the Walk routes against the exported furniture, including the
+// low ceiling above the box and the edge of the deck on the way up.
+const towardWindow=Math.PI/2
+const corner={x:sb.x1+.1,z:sb.z0-.28}
+const besideBox={x:sb.x1-.15,z:sb.z0-.125}
+const frontFoot={x:layout.foot+.15,z:b.ladder.center}
+assert.equal(ladderAt(corner,towardWindow,b,layout,false),'corner')
+assert.equal(ladderAt(besideBox,Math.PI,b,layout,true),'corner')
+assert.equal(ladderAt(besideBox,0,b,layout,false),null)
+assert.equal(ladderAt(frontFoot,towardWindow,b,layout,true),null)
+assert.equal(ladderAt(frontFoot,0,b,layout,false),null)
+assert.equal(ladderAt(frontFoot,towardWindow,b,layout,false),'front')
+for(const [kind,origin,yaw] of [['corner',corner,towardWindow],['corner',besideBox,Math.PI],['front',frontFoot,towardWindow]]){
+  const route=beginWalkClimb(kind,origin,yaw,layout)
+  let last=cfg.eyeHeight
+  for(let i=0;i<=200;i++){
+    route.progress=i/200
+    const {x,y,z}=walkPose(route,b,layout)
+    assert(y>=last-1e-6&&y-last<.05&&y<H,'Unexpected camera jump or ceiling collision')
+    if(z>B)assert(x<N&&y<cfg.niche.head-.03,'Camera clips stair niche')
+    if(kind==='corner'&&z<layout.side+.025&&route.progress<.5)assert(y<b.clearBelow-.025,'Camera enters deck from below')
+    if(kind==='front'&&x<=layout.front)assert(y>layout.mattressTop,'Camera enters mattress')
+    if(i===200){
+      assert(x>mx&&x<mx+b.width&&z>mz&&z<mz+b.length)
+      assert(y>layout.mattressTop)
+    }
+    last=y
+  }
+  route.progress=0
+  const floorPose=walkPose(route,b,layout)
+  near(floorPose.x,origin.x);near(floorPose.z,origin.z);near(floorPose.y,cfg.eyeHeight)
+}
+console.log('Walk ladder entrances, clearances, mattress arrivals and floor returns passed.')
 assert(limits(verts('FrontLadder'),1)[1]<H)
 assert(b.ladder.wallX+b.ladder.width/2<L-.02&&b.ladder.wallX-b.ladder.width/2>layout.front)
 assert(.057+.052<cfg.door.offset-.02,'Wall storage too close to door')

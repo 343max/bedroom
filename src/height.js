@@ -78,6 +78,11 @@ export function updateHeight(cm,extra=savedExtension){
   shade.scale.x=layout.front/front
   shade.position.x=1.325*shade.scale.x
   stairs.scale.y=deck/oldDeck
+  const box=model.getObjectByName('StairBox')
+  if(box){
+    box.scale.y=stairs.scale.y
+    layout.stairBox.height=deck*layout.stairBox.removed/(bed.steps+1)
+  }
   ladder.scale.y=Math.hypot(deck,run)/Math.hypot(oldDeck,run)
   if(layout.desk.wall==='right'){
     const t=clampDesk({wall:'right',gap:layout.desk.gap,along:layout.desk.along})

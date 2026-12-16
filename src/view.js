@@ -1,3 +1,4 @@
+import {ladderAt,beginWalkClimb,walkPose} from './walk.js'
 import {wristControls} from './wrist.js'
 import {bindHeight,updateHeight,heightError} from './height.js'
 import * as T from 'three'
@@ -79,8 +80,18 @@ const keys=new Set(),touch=matchMedia('(pointer:coarse)').matches
 const center=new T.Vector3(L/2-.07,H/2-.04,W/2)
 const V=(...a)=>new T.Vector3(...a)
 const pointers=new Map()
-let stickX=0,stickY=0
+let stickX=0,stickY=0,walkRoute=null
+const walkHint=touch?'Pad to move  ·  Push forward at a ladder to climb':'W A S D to move  ·  Drag to look  ·  Walk forward at a ladder to climb'
+function climbHint(){
+  const hint=$('#hint')
+  const text=!walkRoute?walkHint:walkRoute.progress===1?
+    (touch?'Pull back to climb down':'S or ↓ to climb down  ·  Drag to look'):
+    (touch?'Forward to climb  ·  Back to descend':'W or ↑ to climb  ·  S or ↓ to descend  ·  Release to pause')
+  if(hint.textContent!==text)hint.textContent=text
+}
 function reset(){
+  walkRoute=null
+  if(mode==='walk')climbHint()
   az=1.02;el=.48;zoom=1;yaw=Math.PI/2;pitch=-.09
   rig.position.set(0,0,0);rig.rotation.y=0
   cam.position.set(L-.46,eyeHeight,D*.235)
@@ -101,7 +112,7 @@ function change(m){
   $('#measure').hidden=false
   $('#reset').hidden=m==='plan'
   $('#hint').textContent=m==='plan'?'0.50 m grid  ·  Tap the desk, chair or arc':walk?
-    (touch?'Drag to look  ·  Use the pad to move':'W A S D to move  ·  Drag to look  ·  Click the ladder, chair or desk to move it'):
+    walkHint:
     (touch?'Drag to orbit  ·  Pinch to zoom':'Drag to orbit  ·  Scroll to zoom  ·  Click ladder, chair or desk to move it')
 }
 function resize(){
@@ -181,9 +192,12 @@ function display(){
   }
   renderer.render(scene,tabletop?iso:cam)
 }
+function applyWalkLook(){
+  cam.rotation.set(clamp(pitch+(walkRoute?.pitch||0),-1.5,1.5),yaw+(walkRoute?.yaw||0),0,'YXZ')
+}
 function look(dx,dy){
   if(mode==='model'){az-=dx*.008;el=clamp(el+dy*.006,.13,1.48)}
-  if(mode==='walk'){yaw-=dx*.004;pitch=clamp(pitch-dy*.004,-1.5,1.5);cam.rotation.set(pitch,yaw,0,'YXZ')}
+  if(mode==='walk'){yaw-=dx*.004;pitch=clamp(pitch-dy*.004,-1.5,1.5);applyWalkLook()}
   dirty=true
 }
 const pinch=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -237,7 +251,25 @@ function walk(dt){
   const turn=axis('ArrowRight','ArrowLeft')
   if(turn)look(turn*dt*390,0)
   const x=axis('KeyD','KeyA')+stickX,z=axis('KeyS','KeyW')+axis('ArrowDown','ArrowUp')+stickY
-  if(x||z){
+  const forward=clamp(-z,-1,1)
+  if(!walkRoute&&forward>.1&&forward>Math.abs(x)*.65){
+    const kind=ladderAt(cam.position,yaw,bed,layout,state.stored)
+    if(kind)walkRoute=beginWalkClimb(kind,cam.position,yaw,layout)
+  }
+  if(walkRoute){
+    const front=walkRoute.kind==='front'
+    const progress=front&&state.stored?0:clamp(walkRoute.progress+forward*dt/(front?2.5:3.4),0,1)
+    if(progress===walkRoute.progress&&!dirty&&progress>0)return
+    walkRoute.progress=progress
+    const pose=walkPose(walkRoute,bed,layout)
+    cam.position.set(pose.x,pose.y,pose.z)
+    walkRoute.yaw=pose.yaw
+    walkRoute.pitch=pose.pitch
+    applyWalkLook()
+    if(progress===0)walkRoute=null
+    climbHint()
+    dirty=true
+  }else if(x||z){
     const [a,b]=move(cam.position,yaw,x,z,dt)
     cam.position.set(a,eyeHeight,b);dirty=true
   }
@@ -455,7 +487,7 @@ async function install(bytes){
     }
     if(previous){
       scene.remove(previous);dispose(previous)
-      if(!vrSession&&mode==='walk'){
+      if(!vrSession&&mode==='walk'&&!walkRoute){
         const [x,z]=constrain(cam.position.x,cam.position.z)
         cam.position.set(x,eyeHeight,z)
       }
