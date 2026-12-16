@@ -6,13 +6,24 @@ import {generate,bundle} from './build.js'
 let latest=await generate()
 let html=await bundle()
 const port=Number(process.env.PORT||8080)
+// Tailgate terminates TLS before proxying to loopback. Only trust the
+// configured external origin, never an arbitrary forwarded Host header.
+const external=process.env.BEDROOM_ORIGIN?new URL(process.env.BEDROOM_ORIGIN):null
+if(external && external.protocol!=='https:')throw Error('BEDROOM_ORIGIN requires HTTPS')
 let preview=null
 const server=Bun.serve({
   hostname:'127.0.0.1',port,
   fetch(req,s){
     const u=new URL(req.url)
-    if(!['127.0.0.1','localhost'].includes(u.hostname))return new Response('Local access only',{status:403})
-    if(u.pathname==='/live'&&req.headers.get('origin')===u.origin&&s.upgrade(req))return
+    const local=['127.0.0.1','localhost'].includes(u.hostname)
+    const remote=external && u.host===external.host
+    if(!local&&!remote)return new Response('Unknown host',{status:403})
+    if(u.pathname==='/live'){
+      const origin=req.headers.get('origin')
+      const trusted=(local&&origin===u.origin)||(external&&origin===external.origin)
+      if(!trusted)return new Response('Unknown origin',{status:403})
+      if(s.upgrade(req))return
+    }
     if(u.pathname==='/')return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})
     return new Response(null,{status:404})
   },

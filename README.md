@@ -25,7 +25,13 @@ The 2.05 m clear space below the platform is a design choice. Adding a 10 cm pla
 
 The model leaves about 2.2 cm of clearance at the cutout and 11.2 cm above the bare desktop when the windows swing. Objects on the desk can obstruct them. The deployed ladder sits outside the estimated door sweep. Check actual window projection, handles, frame, ladder and door swing on site. Small changes to these estimates can change the fit.
 
-## Live workflow on this Mac
+## Wireless Quest access through Tailgate
+
+With the Mac and Quest on the same tailnet, keep Tailgate and `bun run dev` running. Open the URL from `tailgate hosts url bedroom` in Quest Browser and choose **Enter VR**. The private host forwards HTTPS and secure WebSockets to port 8080 on loopback. Keep that port dedicated to this project while the host is active.
+
+Run `tailgate hosts stop bedroom` to stop sharing and `tailgate hosts start bedroom` to resume. On a new Mac, create the host with `tailgate hosts add bedroom http://127.0.0.1:8080 --allow-me --start`, then set `BEDROOM_ORIGIN` to its exact HTTPS origin in the untracked `.env.local` file before starting Bun.
+
+## USB workflow on this Mac
 
 From this repository, start the local server with `bun run dev`. Keep that terminal running. Open [localhost:8080](http://localhost:8080) in a browser. The live revision counter appears under the dimensions.
 
