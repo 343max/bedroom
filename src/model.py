@@ -206,6 +206,17 @@ for (name,m),parts in batches.items():
     offsets=np.cumsum([0]+[len(a) for a in p[:-1]])
     indices=np.concatenate([a+i for a,i in zip(ids,offsets)])
     coords=np.vstack(p)
+    if name=='Loft' and m==ash:
+        # Soft contact shading on the underside where each beam meets the sheet.
+        x,y,z=coords.T
+        underside=layout['top']-layout['sheet']
+        under=(np.abs(y-underside)<1e-6)&(np.vstack(norm)[:,1]<-.9)
+        dist=np.abs(x-layout['header'])
+        for center in layout['joists']:
+            dist=np.minimum(dist,np.maximum(0,np.abs(z-center)-layout['joistWidth']/2))
+        shade=np.where(under,1-.34*np.exp(-dist/.042),1)
+        shade*=np.where((y<underside+.0001)&(y>layout['top']-cfg['loft']['platformThickness'])&~under,.83,1)
+        col=[np.vstack(col)*shade[:,None]]
     if name in hinges:
         if name=='Door':coords[:,0]-=.038
         coords-=hinges[name][0]

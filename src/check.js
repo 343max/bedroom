@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import validator from 'gltf-validator'
+import {BufferGeometry,BufferAttribute,Mesh,Raycaster,Vector3} from 'three'
 import cfg from '../room.json' with {type:'json'}
 import {L,H,W,D,N,B,area,outline,constrain} from './geometry.js'
 
@@ -77,6 +78,28 @@ for(const [axis,size] of [[0,b.width],[1,b.mattressHeight],[2,b.length]]){
 }
 near(limits(mattress,1)[1],b.clearBelow+b.platformThickness+b.frameHeight+b.mattressHeight)
 near(limits(verts('Loft').filter(([x,y,z])=>y>0&&z>.25&&z<1.75),1)[0],b.clearBelow)
+// Shoot rays up through the exported timber to distinguish the lower
+// faces of joists from the recessed sheet and verify gaps between slats.
+function underside(name){
+  const mesh=gltf.meshes.find(m=>m.name===name)
+  const prim=mesh.primitives.find(p=>gltf.materials[p.material].name==='Painted ash')
+  const a=gltf.accessors[prim.indices],v=gltf.bufferViews[a.bufferView]
+  const geometry=new BufferGeometry()
+  geometry.setAttribute('position',new BufferAttribute(positions(name,'Painted ash'),3))
+  geometry.setIndex(new BufferAttribute(new Uint32Array(data.buffer,28+jsonLength+v.byteOffset,a.count),1))
+  const timber=new Mesh(geometry)
+  return (x,z)=>new Raycaster(new Vector3(x,0,z),new Vector3(0,1,0)).intersectObject(timber)[0]?.distance
+}
+const belowDeck=underside('Loft'),belowBase=underside('Surround')
+const sampleX=(layout.start+layout.header)/2
+for(const [i,z] of layout.joists.entries()){
+  near(belowDeck(sampleX,z),b.clearBelow)
+  if(i)near(belowDeck(sampleX,(z+layout.joists[i-1])/2),layout.top-layout.sheet)
+}
+const [mx,mz]=layout.mattressOrigin
+near(belowBase(mx+b.width/4,mz+.035),layout.top+b.frameHeight-.018)
+assert.equal(belowBase(mx+b.width/4,mz+.1),undefined,'Gap between slats is filled')
+console.log('Exposed joists, recessed sheet and open mattress slats passed.')
 const ladder=verts('FrontLadder').map(([x,y,z])=>[
   layout.foot+x*Math.cos(layout.tilt)-y*Math.sin(layout.tilt),
   .003+x*Math.sin(layout.tilt)+y*Math.cos(layout.tilt),b.ladder.center+z])

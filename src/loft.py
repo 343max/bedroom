@@ -34,7 +34,6 @@ def loft(cfg, mat, box, face, cap, grain):
                   mattressTop=high,tilt=tilt,posts=[],notch=[near,far])
     # White paint with a fine grain and a separate satin finish on the front rail.
     ash = mat('Painted ash',b['paint'],grain)
-    recess = mat('Recessed joints','a5a9a7')
     metal = mat('Satin graphite',b['railColor'],metal=.26)
     enamel = mat('Ladder enamel',b['paint'],metal=.035)
     feet = mat('Foot pads','39423f')
@@ -46,16 +45,39 @@ def loft(cfg, mat, box, face, cap, grain):
     for x,z in [(.022,.025),(front-.099,.025),(front-.099,end-.10),(.022,side-.10)]:
         layout['posts'].append([x,z])
         box('Loft',ash,x,x+.09,0,clear,z,z+.09,.07)
-    # Directly abut plaster on each side of the window, without an unbroken
-    # strip of decking behind the cutout.
+    # Illustrative open joist frame. Keep the 19 mm skin and both
+    # clearance planes unchanged. Neither the cutout nor the stairs are bridged.
+    sheet = .019
+    underside = top-sheet
+    assert clear < underside
+    header = front-.099
+    width = .06
+    joists = np.linspace(.075,side-.055,6)
+    layout.update(sheet=sheet,joistWidth=width,joists=joists.tolist(),header=header)
+    def beam(xa,xb,za,zb):
+        box('Loft',ash,xa,xb,clear,underside,za,zb,.14)
+    # Bearers above the two pairs of posts. The window-side bearer
+    # steps inward around the casements.
+    beam(header,front-.009,.025,end-.01)
+    beam(.022,.112,.025,near)
+    beam(.022,.112,far,side)
+    beam(start,start+width,.025,side)
+    for z in joists:
+        beam(start+width,header,z-width/2,z+width/2)
+        if z+width/2<=near or z-width/2>=far:
+            beam(.112,start,z-width/2,z+width/2)
+    beam(back,header,end-.075,end-.015)
+    # Thin sheet on top. The separate rectangles follow the opening and stair return.
     for xa,xb,za,zb in [(0,start,.012,near),(0,start,far,side),
                         (start,back,.012,side),(back,front,.012,end)]:
-        box('Loft',ash,xa,xb,clear,top-.022,za,zb,.14)
-        box('Loft',recess,xa+.003,xb-.003,top-.022,top-.019,za+.003,zb-.003)
-        box('Loft',ash,xa,xb,top-.019,top,za,zb,.13)
-    # A separate 10 cm mattress surround, as shown on the movable base.
-    box('Surround',recess,x0+.01,x1-.01,top,top+.009,z0+.01,z1-.01)
-    box('Surround',ash,x0-.008,x1+.008,top+.009,base,z0-.008,z1+.008,.08)
+        box('Loft',ash,xa,xb,underside,top,za,zb,.045)
+    # Movable mattress base with open spaces between the rails and slats.
+    slat=.018
+    middle=(x0+x1)/2
+    for a,c in [(x0-.008,x0+.044),(middle-.025,middle+.025),(x1-.044,x1+.008)]:
+        box('Surround',ash,a,c,top,base-slat,z0-.008,z1+.008,.12)
+    for z in np.linspace(z0+.035,z1-.035,16):
+        box('Surround',ash,x0-.008,x1+.008,base-slat,base,z-.043,z+.043,.12)
 
     def bar(name,m,a,b,width,thick=None):
         # A rectangular extrusion along a sloping axis in the XY plane.

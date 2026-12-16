@@ -47,6 +47,7 @@ export function updateHeight(cm,extra=savedExtension){
   const shift=(extra-savedExtension)/100
   bed.extensionCm=extra
   layout.front=front+shift
+  layout.header=layout.front-.099
   layout.mattressOrigin[0]=mattressX+shift
   layout.foot=foot+shift
   layout.posts.forEach((post,i)=>{post[0]=posts[i]+(posts[i]>front-.10?shift:0)})
@@ -56,12 +57,13 @@ export function updateHeight(cm,extra=savedExtension){
   layout.tilt=Math.atan2(run,deck)
   for(const [geo,base] of loft){
     const pos=geo.attributes.position
-    // Only the forward deck edge and its two posts move. The surround
-    // above the deck stays on the mattress footprint at every width.
+    // Stretch the span after the stair return, moving the header and
+    // front posts rigidly. Interpolate all the board and joist vertices
+    // so the faces stay ordered even when reducing a saved wide deck.
     for(let i=0;i<base.length;i+=3){
       const x=base[i],y=base[i+1]
-      const moves=x>front-.004||(x>front-.10&&y<=original+.001)
-      pos.array[i]=x+(moves?shift:0)
+      const fraction=Math.min(1,Math.max(0,(x-layout.back)/(front-.099-layout.back)))
+      pos.array[i]=x+fraction*shift
       pos.array[i+1]=y+delta*Math.min(1,y/original)
     }
     pos.needsUpdate=true

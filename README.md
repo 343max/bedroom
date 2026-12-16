@@ -25,6 +25,8 @@ The model follows the layout of Anna Bormann’s Variant 4 with a 180 × 200 cm 
 - Click the sage chair to pull it out by 48 cm or tuck it in. The desk is centred under the window. Its sample dimensions are 110 × 56 × 74 cm. The chair seat is 46 cm high. The chair and ladder also move when selected in Plan.
 - The GLB starts with the chair tucked and the front ladder attached. The viewer preserves furniture settings across live geometry updates. Edit `loft` and `desk` in [room.json](room.json) or [src/loft.py](src/loft.py) for the next iteration.
 
+The deck has a 19 mm wood sheet over six exposed white joists, with additional beams around the opening and stair return. The mattress sits on 16 slats over three rails. The number, sizes and spacing of these pieces are visual estimates. The height slider measures to the underside of the beams.
+
 The clearance below the platform is adjustable. At 1.90 m, a 10 cm platform, 10 cm mattress base and 18 cm mattress put the top at 2.28 m. The estimated 3.22 m ceiling leaves 94 cm over the mattress. The stairs, rail, supports and hardware are visual approximations. This is a layout study. A builder should confirm the structure, access and guard design before fabrication.
 
 The model leaves about 2.2 cm of clearance at the cutout and 11.2 cm above the bare desktop when the windows swing. Objects on the desk can obstruct them. Check actual window projection, handles, frame, ladder and door swing on site. Small changes to these estimates can change the fit.
