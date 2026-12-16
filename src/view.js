@@ -1,3 +1,4 @@
+import {wristControls} from './wrist.js'
 import {bindHeight,updateHeight,heightError} from './height.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -8,7 +9,6 @@ import {plan} from './plan.js'
 
 const $=s=>document.querySelector(s)
 const icons={
- bed:'M3 21V4 M21 21V8H3v4h18 M4 8V5h6v3m5 5v8m6-5h-6m0 3h6',
  ladder:'M6 2v20M18 2v20 M6 5h12M6 10h12M6 15h12M6 20h12',
  desk:'M2 7h20v3H2z M4 10v11 M20 10v11 M14 10v5h6',
 
@@ -110,12 +110,12 @@ $('#reset').onclick=reset
 function toggle(name){
   if(name==='FrontLadder')name='stored'
   if(name==='Chair')name='pulled'
-  if(!['bed','stored','desk','pulled'].includes(name))return toggleOpening(name)
+  if(!['stored','desk','pulled'].includes(name))return toggleOpening(name)
   state[name]=!state[name]
   sync(model)
   dirty=true
 }
-for(const id of ['bed','stored','desk'])$('#'+id).onclick=()=>toggle(id)
+for(const id of ['stored','desk'])$('#'+id).onclick=()=>toggle(id)
 for(const id of ['Door','Windows'])$('#'+id).onclick=()=>toggle(id)
 floorplan.onclick=e=>{if(e.target.dataset.part)toggle(e.target.dataset.part)}
 
@@ -240,9 +240,11 @@ const dots=[0,1].map(()=>{
   const dot=new T.Mesh(new T.SphereGeometry(.012,12,8),new T.MeshBasicMaterial({color:0x06826a}))
   dot.visible=false;scene.add(dot);return dot
 })
+let wrist
 function immersive(frame,dt){
   const pose=frame.getViewerPose(renderer.xr.getReferenceSpace())
   if(!pose)return
+  const panelPointer=wrist.frameUpdate(frame,renderer.xr.getReferenceSpace(),pose)
   let x=0,z=0,turn=0
   const axis=v=>Math.abs(v)>.19?v:0
   for(const source of frame.session.inputSources){
@@ -261,19 +263,27 @@ function immersive(frame,dt){
   if(Math.abs(turn)<.32)snap=false
   if(x||z){
     const f=V(0,0,-1).applyQuaternion(new T.Quaternion().copy(pose.transform.orientation))
-    const [a,b]=move(head,rig.rotation.y+Math.atan2(-f.x,-f.z),x,z,dt*.81)
+    const yaw=rig.rotation.y+Math.atan2(-f.x,-f.z)
+    let a,b
+    if(wrist.onBed){
+      const [x0,z0]=bed.mattressOrigin
+      const step=V(x,0,z).applyAxisAngle(V(0,1,0),yaw).multiplyScalar(dt*.43)
+      a=clamp(head.x+step.x,x0+.2,x0+bed.width-.2)
+      b=clamp(head.z+step.z,z0+.2,z0+bed.length-.2)
+    }else [a,b]=move(head,yaw,x,z,dt*.81)
     rig.position.x+=a-head.x;rig.position.z+=b-head.z
   }
   let i=0
   for(const dot of dots)dot.visible=false
   for(const source of frame.session.inputSources){
+    if(source===panelPointer)continue
     const hit=aim(model,rig,source,frame,renderer.xr.getReferenceSpace())
     if(hit&&i<dots.length){dots[i].position.copy(hit.point);dots[i++].visible=true}
   }
   dirty=true
 }
 function help(reason){
- dialog('Open on Meta Quest',`<p>${reason}</p><p>Serve the viewer from a secure address and open it in Quest Browser. For USB setup, see the README in the bedroom folder.</p><p>Choose <b>Enter VR</b>. Use the left thumbstick to move and the right to turn 30°. Aim at the door, its arc or a window and press the trigger to open or close it.</p><p>Stay inside your headset boundary. The virtual walls do not track real obstacles.</p>`)
+ dialog('Open on Meta Quest',`<p>${reason}</p><p>Serve the viewer from a secure address and open it in Quest Browser. For USB setup, see the README in the bedroom folder.</p><p>Choose <b>Enter VR</b>. Press X or A for the wrist controls. B or Y switches between bed and floor. Use the left thumbstick to move and the right to turn 30°. Aim at the door, its arc or a window and press the trigger to open or close it.</p><p>Stay inside your headset boundary. The virtual walls do not track real obstacles.</p>`)
 }
 $('#vr').onclick=async()=>{
   if(!model)return
@@ -283,7 +293,10 @@ $('#vr').onclick=async()=>{
     prior=mode;change('walk');vrSession=session;snap=false
     cam.position.set(0,0,0);cam.rotation.set(0,0,0)
     rig.position.set(L-.46,0,D*.235);rig.rotation.y=Math.PI/2+.25
+    wrist??=wristControls(rig,toggle)
+    const panelSelected=wrist.start(session,()=>renderer.xr.getReferenceSpace())
     session.addEventListener('select',e=>{
+      if(panelSelected(e))return
       const hit=aim(model,rig,e.inputSource,e.frame,renderer.xr.getReferenceSpace())
       if(hit)toggle(hit.name)
     })

@@ -1,5 +1,5 @@
-import {L,W,D,B,N,n,d,w,outline,area,H} from './geometry.js'
-import {planBed,state} from './furniture.js'
+import {L,W,D,B,N,n,d,w,outline} from './geometry.js'
+import {planBed} from './furniture.js'
 export function plan(width,height,show,door=0,left=0,right=0){
   const compact=height>520&&width<=980
   const u=Math.min((width-18)/(L+1.6),(height-(height<=520?123:compact?362:218))/(W+1.43))
@@ -46,8 +46,6 @@ export function plan(width,height,show,door=0,left=0,right=0){
     <circle cx="${x+u*hx}" cy="${y+u*q}" r="${Math.max(4,.035*u)}" fill="#744925"/>
     <path d="M${pt(hx,q)} L${tip}" stroke="transparent" stroke-width="22" data-part="Door"/>
     <path d="M${pt(0,B)} H${x+N*u}" stroke="#8a938c" stroke-dasharray="5 5"/>
-    ${state.bed?'':label(L/2,(state.desk ? .55 : 1.02),area.toFixed(2)+' m²',0,font*1.6)}
-    ${state.bed?'':label(L/2,(state.desk ? .55 : 1.02)+2*font/u,meters(H)+' ceiling',0,font*.9,'#667870')}
     ${show?dim(0,-.25,L,-.25,-off)+dim(-.54,0,-.54,W,-off,-90)+dim(L+.33,0,L+.33,D,off,-90)+
     dim(0,W+.23,N,W+.23,off)+
     label(-w.depth*.44,(sill+end)/2,meters(w.width),-90)+

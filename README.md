@@ -16,14 +16,22 @@ In the live viewer, dragging sends the preview to other connected viewers, inclu
 
 The model follows the layout of Anna Bormann’s Variant 4 with a 180 × 200 cm mattress. The platform meets the window wall on both sides of a 109 cm wide, 20 cm deep cutout. The mattress remains rectangular. The fixed steps occupy the side recess. The graphite railing runs along the exposed front edge, with a central opening for the white ladder.
 
-- **Loft bed** shows or hides the whole bed assembly. **Desk** does the same for the window desk and chair. Turn both off to see the empty room.
+- The loft bed stays visible in every view. **Desk** shows or hides the window desk and chair.
 - **Store ladder** places the front ladder upright against the long wall. Click the ladder in either position to switch. In Quest, aim at a rung or upright and press the trigger.
 - Click the sage chair to pull it out by 48 cm or tuck it in. The desk is centred under the window. Its sample dimensions are 110 × 56 × 74 cm. The chair seat is 46 cm high. The chair and ladder also move when selected in Plan.
 - The GLB starts with the front ladder attached and chair tucked. The viewer preserves furniture settings across live geometry updates. Edit `loft` and `desk` in [room.json](room.json) or [src/loft.py](src/loft.py) for the next iteration.
 
-The 2.05 m clear space below the platform is a design choice. Adding a 10 cm platform, 10 cm mattress base and 18 cm mattress puts the top at 2.43 m. The estimated 3.22 m ceiling leaves 79 cm over the mattress. The stairs, rail, supports and hardware are visual approximations. This is a layout study. A builder should confirm the structure, access and guard design before fabrication.
+The clearance below the platform is adjustable. At 1.90 m, a 10 cm platform, 10 cm mattress base and 18 cm mattress put the top at 2.28 m. The estimated 3.22 m ceiling leaves 94 cm over the mattress. The stairs, rail, supports and hardware are visual approximations. This is a layout study. A builder should confirm the structure, access and guard design before fabrication.
 
 The model leaves about 2.2 cm of clearance at the cutout and 11.2 cm above the bare desktop when the windows swing. Objects on the desk can obstruct them. The deployed ladder sits outside the estimated door sweep. Check actual window projection, handles, frame, ladder and door swing on site. Small changes to these estimates can change the fit.
+
+## Quest controls
+
+- Raise your left controller and press **X** or **A**. The panel faces you when it opens, then moves and rotates with the grip. Close and reopen it to set a fresh reading angle. The wrist position is an estimate based on controller tracking.
+- Point the right controller and squeeze the trigger. Drag the height slider, tap **−** or **+** for 1 cm steps, or use the controls for the ladder, desk, door and windows. **Save height** and **Revert** work like the desktop controls.
+- **Tilt away** and **Tilt closer** rotate both controller models in 15° steps. The browser remembers the setting locally. Aiming still follows the headset's tracked pointing ray.
+- Press **B** or **Y** to switch between the mattress viewpoint and the previous floor position. You can also use **Get on bed** and **Back to floor**. This only changes your virtual viewpoint. Stay on the floor in your physical play area.
+- The left stick moves within the room or along the mattress. The right stick turns in 30° steps. The mattress viewpoint follows bed height changes.
 
 ## Wireless Quest access through Tailgate
 

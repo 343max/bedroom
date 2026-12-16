@@ -1,13 +1,13 @@
 import * as T from 'three'
 import {clamp,H,W} from './geometry.js'
 
-export const state={bed:true,stored:false,desk:true,pulled:false}
+export const state={stored:false,desk:true,pulled:false}
 export let bed,layout
 const loftParts=new Set(['FrontLadder','Loft','Mattress','Steps','Rails','Shade'])
 let desk
 const deskParts=new Set(['Desk','Chair','ChairShadow'])
 export const isFurnished=name=>loftParts.has(name)||deskParts.has(name)
-export const showPart=name=>deskParts.has(name)?state.desk:state.bed
+export const showPart=name=>deskParts.has(name)?state.desk:true
 const chairX=()=>layout.chair[0]+(state.pulled?desk.chair.pullOut:0)
 
 export function prepare(model){
@@ -46,13 +46,10 @@ export function sync(model){
   ladder.rotation.set(0,stored?Math.PI/2:0,stored?0:layout.tilt)
   ladder.position.set(stored?bed.ladder.wallX:layout.foot,.003,stored ? .057 : bed.ladder.center)
   const elem=id=>document.getElementById(id)
-  elem('bed').setAttribute('aria-pressed',state.bed)
   elem('desk').setAttribute('aria-pressed',state.desk)
   elem('desk').title=`Desk · ${Math.round(desk.width*100)} × ${Math.round(desk.depth*100)} cm`
-  elem('stored').disabled=!state.bed
   elem('stored').setAttribute('aria-pressed',stored)
   elem('ladderAction').textContent=stored?'Attach ladder':'Store ladder'
-  elem('clearance').hidden=!state.bed
   elem('below').textContent=bed.clearBelow.toFixed(2)+' m'
   elem('above').textContent=Math.round(100*(H-layout.mattressTop))+' cm'
 }
@@ -67,7 +64,7 @@ export function avoidFurniture([x,z]){
     else if(dist===z-z1)z=z1
     else z=z2
   }
-  if(state.bed){
+  {
     for(const [a,c] of layout.posts)block(a-.135,c-.135,a+.225,c+.225)
     if(x<layout.back+.08)z=Math.min(z,layout.side-.125)
     const {center,width,wallX}=bed.ladder
@@ -88,7 +85,7 @@ export function avoidFurniture([x,z]){
 export function planBed({u,to,pt,rect,label,font}){
   if(!bed)return ''
   let result=''
-  if(state.bed){
+  {
     const {start,front,end,side,back,foot,posts,landing,notch:[near,far]}=layout
     const {width,length,mattressOrigin:[x,z],steps,ladder}=bed
     const {center,width:span,wallX}=ladder
@@ -116,7 +113,7 @@ export function planBed({u,to,pt,rect,label,font}){
   }
   if(state.desk){
     const {x,z,depth,width}=desk
-    result+=`<rect x="${to([x,z])[0]}" y="${to([x,z])[1]}" width="${depth*u}" height="${width*u}" rx="3" fill="#d3e2df" fill-opacity=".92" stroke="#528072" stroke-dasharray="${state.bed?'5 3':'none'}"/>`+label(x+depth*.39,z+width/2,'Desk',-90,font)
+    result+=`<rect x="${to([x,z])[0]}" y="${to([x,z])[1]}" width="${depth*u}" height="${width*u}" rx="3" fill="#d3e2df" fill-opacity=".92" stroke="#528072" stroke-dasharray="5 3"/>`+label(x+depth*.39,z+width/2,'Desk',-90,font)
     const [cx,cz]=to([chairX(),layout.chair[2]])
     result+=`<g transform="translate(${cx} ${cz}) scale(${u})">
       <rect x="-.235" y="-.238" width=".45" height=".476" rx=".08" stroke="#455d53" stroke-width=".012" fill="#${desk.chair.fabric}"/>
