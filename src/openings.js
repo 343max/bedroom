@@ -19,7 +19,8 @@ const door=()=>pivots.find(node=>node.name==='Door')
 export const angle=name=>pivots.find(node=>node.name===name)?.rotation.y||0
 export const isWindow=name=>name.startsWith('Upper')||name.startsWith('Lower')
 export function toggle(name){
-  const all=name==='Windows'
+  if(!name)return
+  const all=name==='Windows'||isWindow(name)
   const selected=pivots.filter(node=>all?isWindow(node.name):node.name===name)
   if(!selected.length)return
   const target=selected.every(node=>motion.get(node.name).target)?0:1
@@ -81,6 +82,7 @@ export function hit(model){
       return {name:'Door',point:h.point}
     }
     if(part.userData.openAngle)return {name:part.name,point:h.point}
+    if(part.name==='Sash')return {name:'Windows',point:h.point}
     if(part.name==='Casing')return {name:'Door',point:h.point}
     return
   }

@@ -36,6 +36,7 @@ export function plan(width,height,show,door=0,left=0,right=0){
     ${rect(-w.depth,sill,w.depth,w.width,'#deeceb')}
     <path d="M${pt(0,sill)} H${x-u*w.depth} v${u*w.width} H${x} M${pt(-w.depth+.05,sill)} v${u*w.width}" fill="none" stroke="#527c7e" stroke-width="2"/>
     ${rect(L-.006,d.offset,.09,d.width,'#f5e1c4')}
+    <rect x="${x-u*w.depth}" y="${y+u*sill}" width="${u*w.depth}" height="${u*w.width}" fill="transparent" data-part="Windows"/>
     ${casement('LowerLeft',sill+.037,1,left)}${casement('LowerRight',end-.037,-1,right)}
     ${show?swing:''}
     <path d="M${pt(hx,q)} L${tip}" stroke="#a56836" stroke-linecap="round" stroke-width="${Math.max(4,.05*u)}"/>

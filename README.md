@@ -22,7 +22,7 @@ The server binds only to the Mac's loopback address. No internet hosting is need
 
 Click or tap the door, its casing or the shaded floor arc to open or close it. The door swings 90° into the room from the right jamb as viewed from inside. Its radius is the estimated 86 cm leaf width. Handles and extra clearance are outside that measurement. The ruler toggles the arc. In Plan, tap the arc or door line. The door toolbar button also works when the near wall is cut away.
 
-Click any of the four window sections to operate it individually. The window button opens all four or closes them together. The plan shows the lower pair. Outer side hinges and independent 90° inward swings are assumptions. The space outside the room is left blank.
+Click any window section, the window in Plan or the window button to open all four sections together. Click again to close them. The plan shows the lower pair. Outer side hinges and 90° inward swings are assumptions. The space outside the room is left blank.
 
 In VR aim at a movable part or the floor arc until the green dot appears, then press the controller trigger. Opening states survive live model updates. Virtual walking stays within the bedroom. The interactive clearance overlay lives in the viewer. The exported GLB includes five independent rotation clips with real hinge origins.
 
