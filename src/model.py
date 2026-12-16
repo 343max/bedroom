@@ -137,32 +137,46 @@ for a,b,c,e in [(0,A,0,H),(E,W,0,H),(A,E,0,S-.036),(A,E,U,H)]:
 # Recess, white joinery and four lights
 box('Sill',trim,-R+.001,.047,S-.036,S,A-.035,E+.035,.05)
 box('Reveal',wall,-R,-R+.034,F,U,A,E,.045)
-for z in [A,(A+E)/2-.035,E-.07]:
-    box('Sash',trim,-R,-R+.079,S,F,z,z+.07,.05)
-for a,b in [(S,S+.09),(M-.034,M+.034),(F-.073,F)]:
-    box('Sash',trim,-R+.001,-R+.081,a,b,A,E,.05)
-for a,b in [(A+.07,(A+E)/2-.035),((A+E)/2+.035,E-.07)]:
-    for c,e in [(S+.09,M-.034),(M+.034,F-.073)]:
-        box('Glazing',glass,-R,-R+.012,c,e,a,b,.08)
-        for z in [a,b-.017]:
-            box('Sash',trim,-R+.012,-R+.052,c,e,z,z+.017)
+# Y-axis hinges are modelled in metres. Positive rotation takes -Z into -X.
+hinges={'Door':([L-.05,0,Q],1)}
+mid=(A+E)/2
+for z in [A,E-.034]:
+    box('Sash',trim,-R,-R+.076,S,F,z,z+.034,.05)
+for a,b in [(S,S+.049),(M-.019,M+.019),(F-.04,F)]:
+    box('Sash',trim,-R,-R+.076,a,b,A+.034,E-.034,.05)
+for side,sign,l,r in [('Left',1,A+.037,mid-.005),('Right',-1,mid+.005,E-.037)]:
+    for row,lo,hi in [('Lower',S+.052,M-.022),('Upper',M+.022,F-.043)]:
+        name=row+side
+        hinges[name]=([-R+.081,lo,l if sign==1 else r],sign)
+        for z in [l,r-.034]:
+            box(name,trim,-R+.02,-R+.081,lo,hi,z,z+.034,.05)
+        for a,b in [(lo,lo+.037),(hi-.037,hi)]:
+            box(name,trim,-R+.02,-R+.081,a,b,l+.034,r-.034,.05)
+        box(name,glass,-R+.035,-R+.045,lo+.037,hi-.037,l+.034,r-.034,.06)
+        z=r-.017 if sign==1 else l+.017
+        y=(lo+hi)/2
+        box(name,brass,-R+.081,-R+.112,y-.012,y+.012,z-.009,z+.009)
+        box(name,brass,-R+.112,-R+.126,y-.093,y+.012,z-.008,z+.008)
 for a,b,c,e in [(0,P,0,H),(Q,D,0,H),(P,Q,Y,H)]:
     box('Entry wall',wall,L,L+T,c,e,a,b,.06)
 for a,b in [(P-K,P),(Q,Q+K)]:
     box('Casing',wood,L-.038,L+.001,0,Y,a,b,.05)
     box('Casing',dark,L-.048,L-.038,0,Y,a+.012,b-.012,.05)
 box('Casing',wood,L-.042,L+.001,Y,Y+K,P-K,Q+K,.05)
-box('Leaf',gap,L,L+.052,0,Y,P,Q)
-box('Leaf',wood,L-.012,L,.012,Y-.006,P+.006,Q-.006,.07)
+box('Door',wood,L,L+.042,.009,Y-.004,P,Q,.075)
+box('Door',wood,L+.042,L+.045,.02,Y-.012,P+.01,Q-.01,.07)
+box('Door',brass,L+.045,L+.098,1.039,1.064,P+.047,P+.07)
+box('Door',brass,L+.098,L+.12,1.039,1.064,P+.047,P+.19)
+box('Door',wood,L-.012,L,.012,Y-.006,P+.006,Q-.006,.07)
 for a,b in [( .17,.82),(.95,Y-.14)]:
     for j in range(2):
         l=P+.105+j*(Q-P-.16)/2
         r=l+(Q-P-.16)/2-.05
-        box('Panels',dark,L-.023,L-.012,a,b,l,r,.04)
-        box('Panels',wood,L-.03,L-.023,a+.024,b-.024,l+.024,r-.024,.04)
-box('Hardware',brass,L-.037,L-.012,.925,1.136,P+.034,P+.083)
-box('Hardware',brass,L-.085,L-.037,1.039,1.064,P+.047,P+.07)
-box('Hardware',brass,L-.098,L-.074,1.039,1.064,P+.047,P+.19)
+        box('Door',dark,L-.023,L-.012,a,b,l,r,.04)
+        box('Door',wood,L-.03,L-.023,a+.024,b-.024,l+.024,r-.024,.04)
+box('Door',brass,L-.037,L-.012,.925,1.136,P+.034,P+.083)
+box('Door',brass,L-.085,L-.037,1.039,1.064,P+.047,P+.07)
+box('Door',brass,L-.098,L-.074,1.039,1.064,P+.047,P+.19)
 # Skirting follows the interior faces and stops at the casing.
 for group,a,b,c,e,f in [('Long wall',0,L,0,.017,0),('Niche',0,N,W-.017,W,0),
                         ('Return',N-.017,N,B-.017,W,0),('Taper',N,L,B-.017,B,D-B),
@@ -176,13 +190,33 @@ for (name,m),parts in batches.items():
     p,norm,uv,col,ids=zip(*parts)
     offsets=np.cumsum([0]+[len(a) for a in p[:-1]])
     indices=np.concatenate([a+i for a,i in zip(ids,offsets)])
-    attrs=dict(POSITION=accessor(np.vstack(p),3,True),NORMAL=accessor(np.vstack(norm),3),
+    coords=np.vstack(p)
+    if name in hinges:
+        if name=='Door':coords[:,0]-=.038
+        coords-=hinges[name][0]
+    attrs=dict(POSITION=accessor(coords,3,True),NORMAL=accessor(np.vstack(norm),3),
                COLOR_0=accessor(np.vstack(col),3))
     if m in (oak,wood,dark):attrs['TEXCOORD_0']=accessor(np.vstack(uv),2)
     groups[name].append(dict(attributes=attrs,indices=accessor(indices,1),material=m))
+# Independent rotation tracks also work in external animation players.
+g['animations']=[]
+times=np.linspace(0,.78,25,dtype='<f4')
+time_id=add('accessors',dict(bufferView=view(times.tobytes()),componentType=5126,count=len(times),
+    type='SCALAR',min=[0],max=[float(times[-1])]))
 for name,prims in groups.items():
     mesh=add('meshes',dict(name=name,primitives=prims))
-    g['scenes'][0]['nodes'].append(add('nodes',dict(name=name,mesh=mesh)))
+    node=dict(name=name,mesh=mesh)
+    index=add('nodes',node)
+    g['scenes'][0]['nodes'].append(index)
+    if name in hinges:
+        pivot,sign=hinges[name]
+        node.update(translation=pivot,extras=dict(openAngle=sign*math.pi/2))
+        t=times/times[-1]
+        a=sign*math.pi/4*t*t*(3-2*t)
+        keys=np.stack((0*t,np.sin(a),0*t,np.cos(a)),axis=1).astype('<f4')
+        rot=add('accessors',dict(bufferView=view(keys.tobytes()),componentType=5126,count=len(t),type='VEC4'))
+        g['animations'].append(dict(name='Open '+name,samplers=[dict(input=time_id,output=rot)],
+            channels=[dict(sampler=0,target=dict(node=index,path='rotation'))]))
 g['buffers']=[dict(byteLength=len(data))]
 js=json.dumps(g,separators=(',',':'),allow_nan=False).encode()
 js+=b' '*(-len(js)%4)

@@ -1,6 +1,6 @@
 # Bedroom
 
-An editable, empty reconstruction of the bedroom in `16.12.2026.glb`. The source scan stays outside Git. The model contains the shell, skirting, recessed window and closed door. It has no furniture, personal photographs or scanned textures.
+An editable, empty reconstruction of the bedroom in `16.12.2026.glb`. The source scan stays outside Git. The model contains the shell, skirting, recessed window and inward-opening door. It has no furniture, personal photographs or scanned textures.
 
 - Open [viewer/index.html](viewer/index.html) directly for an offline walkthrough. The GLB is embedded. The saved page is a snapshot.
 - Import [Bedroom.glb](Bedroom.glb) in a 3D editor. One unit equals one metre. Y points up. X runs from the window wall to the door and Z from the straight long wall towards the recess.
@@ -17,6 +17,14 @@ From this repository, start the local server with `bun run dev`. Keep that termi
 5. Run `bun run build` to regenerate the standalone HTML and GLB and run the checks. Commit the source and regenerated files together. To stop the live server press Control-C. Remove the forwarding rule with `adb reverse --remove tcp:8080`.
 
 The server binds only to the Mac's loopback address. No internet hosting is needed. A private LAN HTTP address can lack the secure context required by WebXR. If port 8080 is busy, use e.g. `PORT=8081 bun run dev` with `adb reverse tcp:8080 tcp:8081`.
+
+## Door and windows
+
+Click or tap the door, its casing or the shaded floor arc to open or close it. The door swings 90° into the room from the right jamb as viewed from inside. Its radius is the estimated 86 cm leaf width. Handles and extra clearance are outside that measurement. The ruler toggles the arc. In Plan, tap the arc or door line. The door toolbar button also works when the near wall is cut away.
+
+Click any of the four window sections to operate it individually. The window button opens all four or closes them together. The plan shows the lower pair. Outer side hinges and independent 90° inward swings are assumptions. The space outside the room is left blank.
+
+In VR aim at a movable part or the floor arc until the green dot appears, then press the controller trigger. Opening states survive live model updates. Virtual walking stays within the bedroom. The interactive clearance overlay lives in the viewer. The exported GLB includes five independent rotation clips with real hinge origins.
 
 ## Desktop and phone
 

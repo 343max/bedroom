@@ -25,6 +25,7 @@ footer{bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translate
 #hint{font-size:13px;font-weight:450;color:#65716c;text-align:center;padding:0 8px;line-height:18px}
 #canvas,#labels,#plan{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #labels,#plan{pointer-events:none}
+#plan [data-part]{pointer-events:all;cursor:pointer}
 #canvas{cursor:grab}#canvas:active{cursor:grabbing}
 [hidden]{display:none!important}
 #status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
@@ -43,7 +44,7 @@ footer{bottom:max(14px,env(safe-area-inset-bottom));gap:9px}
 footer button{padding:0 8px;font-size:13px;gap:5px}footer .square{width:34px}.sep{margin:0 2px}
 #hint{font-size:12px}#full{display:none}
 }
-@media(max-width:400px){footer button[data-mode]{flex-direction:column;gap:1px;font-size:11px;width:54px}.tools .primary svg{display:none}.tools .primary{font-size:13px}}
+@media(max-width:480px){footer button[data-mode]{flex-direction:column;gap:1px;font-size:11px;width:min(14vw,54px)}.tools .primary svg{display:none}.tools .primary{font-size:13px}}
 @media(max-height:520px){header,.tools{top:10px}footer{bottom:8px}#hint{display:none}#stick{bottom:80px}}
 #live{font-size:12px;color:#367758;margin-top:5px}
 </style></head>
@@ -58,6 +59,8 @@ footer button{padding:0 8px;font-size:13px;gap:5px}footer .square{width:34px}.se
 <button data-mode="plan" data-icon="plan">Plan</button>
 <button data-mode="walk" data-icon="walk">Walk</button>
 <span class="sep"></span>
+<button id="Door" class="square" aria-label="Open door" title="Open door" data-icon="door" aria-pressed="false"></button>
+<button id="Windows" class="square" aria-label="Open all windows" title="Open all windows" data-icon="windows" aria-pressed="false"></button>
 <button id="measure" class="square" aria-label="Dimensions" title="Dimensions" data-icon="measure" aria-pressed="true"></button>
 <button id="reset" class="square" aria-label="Reset view" title="Reset view" data-icon="reset"></button>
 </div><div id="hint"></div></footer>

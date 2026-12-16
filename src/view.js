@@ -1,10 +1,13 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {configure,L,W,H,D,N,B,n,w,d,area,clamp,constrain,eyeHeight} from './geometry.js'
+import {installOpenings,toggle,angle,animate,aim,pointer,avoidDoor,isWindow} from './openings.js'
 import {plan} from './plan.js'
 
 const $=s=>document.querySelector(s)
 const icons={
+ door:'M3 21h18 M5 21V3h14v18 M5 3l10 3v15 M12 13v1',
+ windows:'M3 3h18v18H3z M12 3v18 M3 10h18 M9 14v2 M15 14v2',
  room:'M3 6.5 12 2l9 4.5v11L12 22l-9-4.5z M3 17.5l9-4.5 9 4.5 M12 2v11 M6 16V9l3-1.5v7',
  cube:'M3 6.5 12 2l9 4.5v11L12 22l-9-4.5z M3 6.5l9 5 9-5 M12 11.5V22',
  plan:'M3 3h18v18H3z M3 11h6m5 0h7M12 3v4m0 9v5',
@@ -66,7 +69,7 @@ let stickX=0,stickY=0
 function reset(){
   az=.74;el=.54;zoom=1;yaw=Math.PI/2;pitch=-.09
   rig.position.set(0,0,0);rig.rotation.y=0
-  cam.position.set(L-.45,eyeHeight,D*.49)
+  cam.position.set(L-d.width-.26,eyeHeight,D*.49)
   cam.rotation.set(pitch,yaw,0,'YXZ')
   keys.clear();pointers.clear();release();dirty=true
 }
@@ -80,11 +83,11 @@ function change(m){
   floorplan.toggleAttribute('hidden',m!=='plan')
   canvas.hidden=m==='plan'
   stick.hidden=!walk||!touch
-  $('#measure').hidden=walk
+  $('#measure').hidden=false
   $('#reset').hidden=m==='plan'
-  $('#hint').textContent=m==='plan'?'Grid spacing 0.50 m  ·  Scan estimates':walk?
-    (touch?'Drag to look  ·  Use the pad to move':'W A S D to move  ·  Drag to look  ·  R to reset'):
-    (touch?'Drag to orbit  ·  Pinch to zoom':'Drag to orbit  ·  Scroll to zoom')
+  $('#hint').textContent=m==='plan'?'0.50 m grid  ·  Tap the arc to swing the door':walk?
+    (touch?'Drag to look  ·  Use the pad to move':'W A S D to move  ·  Drag to look  ·  Click a door or window'):
+    (touch?'Drag to orbit  ·  Pinch to zoom':'Drag to orbit  ·  Scroll to zoom  ·  Click a window or the door arc')
 }
 function resize(){
   if(renderer.xr.isPresenting)return
@@ -95,6 +98,9 @@ function resize(){
 window.addEventListener('resize',resize)
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>change(b.dataset.mode)
 $('#reset').onclick=reset
+for(const id of ['Door','Windows'])$('#'+id).onclick=()=>toggle(id)
+floorplan.onclick=e=>{if(e.target.dataset.part)toggle(e.target.dataset.part)}
+
 $('#measure').onclick=()=>{
   measured=!measured;$('#measure').setAttribute('aria-pressed',measured)
   labels.toggleAttribute('hidden',!measured||mode!=='model');dirty=true
@@ -125,19 +131,22 @@ function orbit(){
   labels.innerHTML=measured?dim(V(0,0,z),V(L,0,z),L)+dim(V(x,0,0),V(x,0,right?D:W),right?D:W)+dim(V(a,0,b),V(a,H,b),H):''
   return {right,front}
 }
+const outside=new T.Color(0xdce9ef)
 function display(){
   dirty=false
-  if(mode==='plan'){floorplan.innerHTML=plan(width,height,measured);return}
+  if(mode==='plan'){floorplan.innerHTML=plan(width,height,measured,angle('Door'),angle('LowerLeft'),angle('LowerRight'));return}
   const tabletop=mode==='model'
+  scene.background=tabletop?null:outside
   shadow.visible=tabletop
   const {right,front}=tabletop?orbit():{}
   for(const part of model.children){
     const name=part.userData.name||part.name
-    let visible=true
+    let visible=name!=='Swing'||measured
     if(tabletop){
       if(name==='Ceiling')visible=false
-      else if(['Window wall','Sash','Sill','Glazing','Reveal'].includes(name))visible=right
-      else if(['Entry wall','Casing','Leaf','Panels','Hardware'].includes(name))visible=!right
+      else if(isWindow(name)||['Window wall','Sash','Sill','Reveal'].includes(name))visible=right
+      else if(name==='Entry wall')visible=!right
+      else if(name==='Door'||name==='Casing')visible=!right||angle('Door')>0
       else if(name==='Long wall')visible=front
       else if(['Niche','Niche header','Taper','Return'].includes(name))visible=!front
     }
@@ -151,9 +160,23 @@ function look(dx,dy){
   dirty=true
 }
 const pinch=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})}
+const pick=e=>pointer(model,mode==='model'?iso:cam,e)
+let tap
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId)
+  tap=pointers.size===0&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+}
+canvas.onpointerup=e=>{
+  if(tap?.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<6)toggle(pick(e))
+  tap=null
+  pointers.delete(e.pointerId)
+}
 canvas.onpointermove=e=>{
-  const a=pointers.get(e.pointerId);if(!a)return
+  const a=pointers.get(e.pointerId)
+  if(!a){canvas.style.cursor=pick(e)?'pointer':'grab';return}
+  if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<6)return
+  tap=null
   const old=pointers.size===2?pinch():0
   const dx=e.clientX-a.x,dy=e.clientY-a.y
   a.x=e.clientX;a.y=e.clientY
@@ -180,7 +203,7 @@ stick.onpointermove=e=>{
 function move(pos,angle,x,z,dt){
   const speed=dt*.94/Math.max(1,Math.hypot(x,z))
   const delta=V(x*speed,0,z*speed).applyAxisAngle(V(0,1,0),angle)
-  return constrain(pos.x+delta.x,pos.z+delta.z)
+  return constrain(...avoidDoor(constrain(pos.x+delta.x,pos.z+delta.z)))
 }
 function walk(dt){
   const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
@@ -194,6 +217,10 @@ function walk(dt){
 }
 // WebXR uses the headset's floor-relative pose. Rotate around the user's
 // current head location, preserving the tracked physical offset.
+const dots=[0,1].map(()=>{
+  const dot=new T.Mesh(new T.SphereGeometry(.012,12,8),new T.MeshBasicMaterial({color:0x06826a}))
+  dot.visible=false;scene.add(dot);return dot
+})
 function immersive(frame,dt){
   const pose=frame.getViewerPose(renderer.xr.getReferenceSpace())
   if(!pose)return
@@ -218,10 +245,16 @@ function immersive(frame,dt){
     const [a,b]=move(head,rig.rotation.y+Math.atan2(-f.x,-f.z),x,z,dt*.81)
     rig.position.x+=a-head.x;rig.position.z+=b-head.z
   }
+  let i=0
+  for(const dot of dots)dot.visible=false
+  for(const source of frame.session.inputSources){
+    const hit=aim(model,rig,source,frame,renderer.xr.getReferenceSpace())
+    if(hit&&i<dots.length){dots[i].position.copy(hit.point);dots[i++].visible=true}
+  }
   dirty=true
 }
 function help(reason){
- dialog('Open on Meta Quest',`<p>${reason}</p><p>Serve the viewer from a secure address and open it in Quest Browser. For USB setup, see the README in the bedroom folder.</p><p>Choose <b>Enter VR</b>. Use the left thumbstick to move and the right to turn 30°. Head tracking uses your real eye height.</p><p>Stay inside your headset boundary. The virtual walls do not track real obstacles.</p>`)
+ dialog('Open on Meta Quest',`<p>${reason}</p><p>Serve the viewer from a secure address and open it in Quest Browser. For USB setup, see the README in the bedroom folder.</p><p>Choose <b>Enter VR</b>. Use the left thumbstick to move and the right to turn 30°. Aim at the door, its arc or a window and press the trigger to open or close it.</p><p>Stay inside your headset boundary. The virtual walls do not track real obstacles.</p>`)
 }
 $('#vr').onclick=async()=>{
   if(!model)return
@@ -231,7 +264,12 @@ $('#vr').onclick=async()=>{
     prior=mode;change('walk');vrSession=session;snap=false
     cam.position.set(0,0,0);cam.rotation.set(0,0,0)
     rig.position.set(L*.68,0,D/2);rig.rotation.y=Math.PI/2
+    session.addEventListener('select',e=>{
+      const hit=aim(model,rig,e.inputSource,e.frame,renderer.xr.getReferenceSpace())
+      if(hit)toggle(hit.name)
+    })
     session.addEventListener('end',()=>{
+      for(const dot of dots)dot.visible=false
       vrSession=null
       requestAnimationFrame(()=>{resize();change(prior)})
     },{once:true})
@@ -243,6 +281,7 @@ $('#vr').onclick=async()=>{
 }
 function tick(time,frame){
   const dt=Math.max(0,Math.min(.05,(time-last)/1000));last=time
+  if(animate(dt))dirty=true
   if(vrSession&&frame)immersive(frame,dt)
   else if(mode==='walk')walk(dt)
   if(dirty)display()
@@ -273,6 +312,7 @@ async function install(bytes){
     const previous=model
     const oldL=L,oldW=W
     configure(cfg)
+    installOpenings(next)
     center.set(L/2-.07,H/2-.04,W/2)
     shadow.scale.x*=(L+.2)/(oldL+.2)
     shadow.scale.y*=(W+.18)/(oldW+.18)

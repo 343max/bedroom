@@ -37,3 +37,25 @@ for(let x=-1;x<L+1;x+=.02)for(let z=-1;z<W+1;z+=.025){
   assert(b<= (a<=N-.15? W : B+Math.max(0,a-N)*(D-B)/(L-N))-.15+.00001)
 }
 console.log('Dimensions, window, floor, ceiling, collision bounds and glTF passed.',result.info.totalTriangleCount,'triangles')
+
+const parts=['Door','UpperLeft','UpperRight','LowerLeft','LowerRight']
+for(const name of parts){
+  const node=gltf.nodes.find(n=>n.name===name)
+  assert(node&&node.translation)
+  const clip=gltf.animations.find(a=>a.name==='Open '+name)
+  assert.equal(clip.channels[0].target.node,gltf.nodes.indexOf(node))
+  assert.equal(clip.channels[0].target.path,'rotation')
+  const track=gltf.accessors[clip.samplers[0].output]
+  const rot=new Float32Array(data.buffer,28+jsonLength+gltf.bufferViews[track.bufferView].byteOffset,track.count*4)
+  near(rot[3],1)
+  near(2*Math.atan2(rot.at(-3),rot.at(-1)),node.extras.openAngle)
+  near(node.extras.openAngle,(name.endsWith('Right')?-1:1)*Math.PI/2)
+  if(name==='Door'){
+    const z=positions(name,'Honey oak').filter((_,i)=>i%3===2)
+    near(Math.min(...z),-cfg.door.width)
+    near(Math.max(...z),0)
+    near(node.translation[2],cfg.door.offset+cfg.door.width)
+    near(node.translation[0],L-.05)
+  }
+}
+console.log('Door swing, hinge coordinates and all five opening tracks passed.')
