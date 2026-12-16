@@ -1,16 +1,17 @@
 import {bed,layout,sync,isDeskChanged,restoreDesk,clampDesk,setDeskPlacement} from './furniture.js'
-import {H} from './geometry.js'
+import {H,mattressLeft} from './geometry.js'
 
 const slider=document.querySelector('#height')
 const extension=document.querySelector('#extension')
+const position=document.querySelector('#mattressPosition')
 const restore=document.querySelector('#restoreHeight')
 const save=document.querySelector('#saveHeight')
 const actions=document.querySelector('#heightActions')
-let savedExtension,front,posts,foot,mattressX
+let savedExtension,savedPosition,front,posts,foot,mattressX
 let model,original,redraw,send,loft,stairs,ladder
 
 export function refreshActions(){
-  if(actions&&Number.isFinite(original))actions.hidden=slider.valueAsNumber===Math.round(original*100)&&extension.valueAsNumber===savedExtension&&!isDeskChanged()
+  if(actions&&Number.isFinite(original))actions.hidden=slider.valueAsNumber===Math.round(original*100)&&extension.valueAsNumber===savedExtension&&position.valueAsNumber===savedPosition&&!isDeskChanged()
 }
 
 // Preview from the same reference positions on every input. Only stretch
@@ -20,6 +21,8 @@ export function bindHeight(scene,invalidate,broadcast){
   redraw=invalidate
   send=broadcast
   savedExtension=bed.extensionCm
+  savedPosition=bed.mattressPosition??100
+  position.disabled=false
   mattressX=layout.mattressOrigin[0]
   front=layout.front
   foot=layout.foot
@@ -39,10 +42,11 @@ export function bindHeight(scene,invalidate,broadcast){
   ladder=model.getObjectByName('FrontLadder')
   save.hidden=!send
   save.disabled=false
-  save.textContent='Save both'
+  save.textContent='Save changes'
   updateHeight(Math.round(original*100),savedExtension)
 }
-export function updateHeight(cm,extra=savedExtension){
+export function updateHeight(cm,extra=savedExtension,percent=savedPosition){
+  if(!Number.isInteger(percent)||percent<0||percent>100)return
   if(!Number.isInteger(extra)||extra<+extension.min||extra>+extension.max)return
   if(!model||!Number.isInteger(cm)||cm<+slider.min||cm>+slider.max)return
   const clear=cm/100,delta=clear-original,deck=clear+bed.platformThickness
@@ -52,7 +56,9 @@ export function updateHeight(cm,extra=savedExtension){
   bed.extensionCm=extra
   layout.front=front+shift
   layout.header=layout.front-.099
-  layout.mattressOrigin[0]=mattressX+shift
+  bed.mattressPosition=percent
+  layout.mattressOrigin[0]=mattressLeft(bed,layout,percent)
+  const mattressShift=layout.mattressOrigin[0]-mattressX
   layout.foot=foot+shift
   layout.posts.forEach((post,i)=>{post[0]=posts[i]+(posts[i]>front-.10?shift:0)})
   bed.clearBelow=clear
@@ -73,7 +79,8 @@ export function updateHeight(cm,extra=savedExtension){
     pos.needsUpdate=true
     geo.computeBoundingBox();geo.computeBoundingSphere()
   }
-  for(const name of ['Mattress','Surround','Rails'])model.getObjectByName(name).position.set(shift,delta,0)
+  model.getObjectByName('Rails').position.set(shift,delta,0)
+  for(const name of ['Mattress','Surround'])model.getObjectByName(name).position.set(mattressShift,delta,0)
   const shade=model.getObjectByName('Shade')
   shade.scale.x=layout.front/front
   shade.position.x=1.325*shade.scale.x
@@ -91,14 +98,18 @@ export function updateHeight(cm,extra=savedExtension){
   sync(model)
   slider.value=cm
   slider.setAttribute('aria-valuetext',cm+' cm below bed, '+Math.round((H-layout.mattressTop)*100)+' cm above mattress')
+  position.value=percent
+  const distance=(layout.mattressOrigin[0]*100).toFixed(1)+' cm'
+  document.getElementById('windowDistance').textContent=distance
+  position.setAttribute('aria-valuetext',distance+' from the window wall')
   extension.value=extra
   extension.setAttribute('aria-valuetext',document.getElementById('platformWidth').textContent+' wide, '+document.getElementById('doorGap').textContent+' to door swing')
   refreshActions()
   redraw()
 }
-slider.oninput=extension.oninput=()=>{
+slider.oninput=extension.oninput=position.oninput=()=>{
   const cm=slider.valueAsNumber
-  updateHeight(cm,extension.valueAsNumber)
+  updateHeight(cm,extension.valueAsNumber,position.valueAsNumber)
   send?.('preview',cm,extension.valueAsNumber)
 }
 restore.onclick=()=>{

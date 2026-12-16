@@ -66,10 +66,12 @@ const server=Bun.serve({
         const extension=msg.extension??room.loft.extensionCm
         if(!Number.isInteger(extension)||extension<layout.minExtension||extension>layout.maxExtension)return
         if(!Number.isInteger(cm)||cm<170||cm>225)return
+        const mattressPosition=msg.mattressPosition??room.loft.mattressPosition??100
+        if(!Number.isInteger(mattressPosition)||mattressPosition<0||mattressPosition>100)return
         const desk=msg.desk
         if(!validDesk(desk,room.loft.basePlatformWidth+extension/100,room,layout))return
         if(action==='preview'){
-          preview=JSON.stringify({action,cm,extension,desk})
+          preview=JSON.stringify({action,cm,extension,mattressPosition,desk})
           ws.publish('room',preview)
         }else if(action==='save'){
           // Save the loft and desk placement. Preserve unrelated manual edits.
@@ -78,12 +80,13 @@ const server=Bun.serve({
           if(cfg.height-cm/100-cfg.loft.platformThickness<.4)throw Error('Insufficient height')
           cfg.loft.clearBelow=cm/100
           cfg.loft.extensionCm=extension
+          cfg.loft.mattressPosition=mattressPosition
           cfg.desk.wall=desk.wall
           cfg.desk.wallGap=desk.gap/100
           cfg.desk.along=desk.along/100
           const next=JSON.stringify(cfg,null,2)+'\n'
           const nextBed=JSON.parse(next).loft
-          if(nextBed.clearBelow!==cm/100||nextBed.extensionCm!==extension)throw Error('Cannot update loft')
+          if(nextBed.clearBelow!==cm/100||nextBed.extensionCm!==extension||nextBed.mattressPosition!==mattressPosition)throw Error('Cannot update loft')
           writeFileSync('room.json',next)
           edited()
         }

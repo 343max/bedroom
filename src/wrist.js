@@ -38,12 +38,13 @@ export function wristControls(rig,toggle){
   const ray=new T.Raycaster()
   let expanded=false,buttons=[],hover='',last='',drag=null,anchor,previous=new Set()
   let onBed=false,returnSpot,eyeAtJump,mattressX,localHead=V(),heading=0
-  const slider=$('height'),extension=$('extension')
+  const slider=$('height'),extension=$('extension'),position=$('mattressPosition')
+  const sliders=new Map([['range',slider],['width',extension],['position',position]])
   const inside=(x,y)=>buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)?.key
   function draw(){
     const cm=slider.valueAsNumber,space=Math.round((H-layout.mattressTop)*100)
     const changed=!$('heightActions').hidden
-    const key=[expanded,cm,space,extension.value,layout.front,layout.doorLimit,hover,onBed,state.desk,state.stored,state.pulled,changed,
+    const key=[expanded,cm,space,extension.value,position.value,layout.front,layout.doorLimit,hover,onBed,state.desk,state.stored,state.pulled,changed,
       $('saveHeight').textContent,$('saveHeight').disabled,$('Door').ariaPressed,$('Windows').ariaPressed].join('/')
     if(last===key)return
     last=key;buttons=[]
@@ -76,12 +77,12 @@ export function wristControls(rig,toggle){
       label('Bedroom',37,59,46)
       label('X / A   •   Menu',724,58,27,'#55736a','right')
       button('close','×',766,19,106,76)
-      rect(28,108,844,239,23,ink)
+      rect(28,108,844,352,23,ink)
       function range(input,key,minus,plus,title,detail,y){
         label(title,54,y-54,32,paper)
         label(detail,844,y-54,29,soft,'right')
-        button(minus,'−',48,y-29,94,58)
-        button(plus,'+',758,y-29,94,58)
+        button(minus,input===position?'←':'−',48,y-29,94,58)
+        button(plus,input===position?'→':'+',758,y-29,94,58)
         const f=(input.valueAsNumber-input.min)/(input.max-input.min)
         rect(184,y-7,532,14,7,'#719387')
         rect(184,y-7,532*f,14,7,accent)
@@ -90,14 +91,14 @@ export function wristControls(rig,toggle){
       }
       range(slider,'range','less','more','Below bed  '+cm+' cm','Above mattress  '+space+' cm',195)
       range(extension,'width','narrow','widen','Platform  '+$('platformWidth').textContent,'To door swing  '+$('doorGap').textContent,307)
-      button('restore','Revert',28,361,204,76,false,changed)
-      if(!$('saveHeight').hidden)button('save',$('saveHeight').textContent,244,361,254,76,false,changed&&!$('saveHeight').disabled)
-      button('travel',onBed?'Back to floor':'Get on bed',510,361,362,76,true)
-      button('stored',$('ladderAction').textContent,28,458,410,84)
-      button('desk',state.desk?'Hide desk':'Show desk',455,458,417,84)
-      button('Door',$('Door').title,28,558,410,84)
-      button('Windows',$('Windows').title,455,558,417,84)
-      label('B / Y   •   '+(onBed?'Back to floor':'Get on bed'),450,692,30,'#49685f','center')
+      range(position,'position','windowSide','doorSide','Mattress position','Window  '+$('windowDistance').textContent+'   ↔   Door',419)
+      button('restore','Revert',28,474,170,76,false,changed)
+      if(!$('saveHeight').hidden)button('save',$('saveHeight').textContent,210,474,288,76,false,changed&&!$('saveHeight').disabled)
+      button('travel',onBed?'Back to floor':'Get on bed',510,474,362,76,true)
+      button('stored',$('ladderAction').textContent,28,564,410,76)
+      button('desk',state.desk?'Hide desk':'Show desk',455,564,417,76)
+      button('Door',$('Door').title,28,654,410,76)
+      button('Windows',$('Windows').title,455,654,417,76)
     }
     map.needsUpdate=true
   }
@@ -149,8 +150,9 @@ export function wristControls(rig,toggle){
     else if(key==='save')$('saveHeight').click()
     else if(key==='less'||key==='more')change(slider,slider.valueAsNumber+(key==='more'?1:-1))
     else if(key==='narrow'||key==='widen')change(extension,extension.valueAsNumber+(key==='widen'?1:-1))
-    else if(key==='range'||key==='width'){
-      const input=key==='range'?slider:extension
+    else if(key==='windowSide'||key==='doorSide')change(position,position.valueAsNumber+(key==='doorSide'?5:-5))
+    else if(sliders.has(key)){
+      const input=sliders.get(key)
       change(input,+input.min+(x-184)/532*(input.max-input.min))
     }
     else if(key)toggle(key)
@@ -246,7 +248,7 @@ export function wristControls(rig,toggle){
       if(!pick)return false
       if(start){
         captured.add(s)
-        if(pick.key==='range'||pick.key==='width')drag={source:s,key:pick.key}
+        if(sliders.has(pick.key))drag={source:s,key:pick.key}
       }
       activate(pick.key,pick.x)
       return true

@@ -10,8 +10,15 @@ def loft(cfg, mat, box, face, cap, grain):
     base = top + b['frameHeight']
     high = base + b['mattressHeight']
     front = b['basePlatformWidth']+b['extensionCm']/100
-    x1 = front-b['frontInset']
-    x0,z0 = x1-b['width'], b['mattressSideOffset']
+    # 0% rests the surround at the window cutout. 100% keeps the
+    # original inset from the door-facing edge as the platform widens.
+    position = b.get('mattressPosition',100)
+    assert 0<=position<=100
+    window_limit = b['windowCutout']['depth']+.008
+    door_limit = front-b['frontInset']-b['width']
+    assert door_limit>=window_limit
+    x0 = window_limit+(door_limit-window_limit)*position/100
+    x1,z0 = x0+b['width'], b['mattressSideOffset']
     z1 = z0+b['length']
     end = cfg['widthAtWindow']-cfg['niche']['depth']-.015
     side = z1+.045
@@ -21,7 +28,7 @@ def loft(cfg, mat, box, face, cap, grain):
     start = cut['depth']
     near = win['offset']-cut['sideAllowance']
     far = win['offset']+win['width']+cut['sideAllowance']
-    assert 0<near<far<side and x0-.008>=start
+    assert 0<near<far<side and x0>=start+.008
     back = cfg['niche']['length']+.005
     rail = top+.395
     ladder = b['ladder']

@@ -19,3 +19,10 @@ export function constrain(x,z,r=.15){
   }else z=clamp(z,r,edge-r)
   return [x,z]
 }
+
+// The surround projects 8 mm beyond the mattress on each side.
+export function mattressLeft(bed,layout,position){
+  const windowEnd=layout.start+.008
+  const doorEnd=layout.front-bed.frontInset-bed.width
+  return windowEnd+(doorEnd-windowEnd)*position/100
+}

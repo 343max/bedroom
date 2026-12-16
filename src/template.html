@@ -63,15 +63,18 @@ footer button{padding:0 8px;font-size:13px;gap:5px}footer .square{width:34px}.se
 @media(max-width:830px) and (max-height:520px){#furniture{top:10px;left:12px;transform:none;min-width:0}}
 @media(max-width:680px){#furniture{left:14px;top:19px;transform:none;max-width:calc(100vw - 28px)}}
 #clearance label{display:block;color:#26473e;font-weight:550;font-size:13px}
-#height,#extension{display:block;cursor:pointer;width:100%;margin:1px 0;height:26px;accent-color:var(--pine);touch-action:none}
+#clearance input[type=range]{display:block;cursor:pointer;width:100%;margin:1px 0;height:26px;accent-color:var(--pine);touch-action:none}
+.mattressAdjust{margin-top:5px;border-top:1px solid #e1e4dc;padding-top:6px}
+.mattressEnds{display:flex;justify-content:space-between;font-size:12px}
 #heightActions{display:flex;justify-content:space-between;margin-top:8px;gap:6px}
 #heightActions button{font-size:12px;padding:0 10px;justify-content:center;min-height:32px;border-radius:8px}
 #heightActions button:disabled{opacity:.7}
 @media(max-width:980px),(max-height:520px){
- #clearance{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.24fr;gap:0 10px;padding:4px 8px 0;margin-top:0}
+ #clearance{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.08fr;gap:0 10px;padding:4px 8px 0;margin-top:0}
  #clearance label,#clearance .above,#clearance .swing{font-size:12px;white-space:nowrap}#clearance b{margin-left:5px}
+ #clearance label[for=extension]{font-size:11.5px}
  #clearance .above{grid-column:2;grid-row:1}
- #height,#extension,#heightActions{grid-column:1/-1}
+ #clearance input[type=range],#heightActions,.mattressAdjust{grid-column:1/-1}
  #clearance .swing{grid-column:2;grid-row:3}
  #heightActions{margin:0 0 3px}
  #heightActions button{flex:1}
@@ -101,7 +104,13 @@ footer button{padding:0 8px;font-size:13px;gap:5px}footer .square{width:34px}.se
 <label for="extension">Platform width <b id="platformWidth">—</b></label>
 <input id="extension" type="range" step="1" disabled aria-label="Platform width toward door" />
 <div class="swing" title="Estimated distance from the platform edge to the door swing">To door swing <b id="doorGap">—</b></div>
-<div id="heightActions" hidden><button id="restoreHeight" title="Restore saved height and width">Revert</button><button id="saveHeight" class="primary" hidden>Save both</button></div>
+<div class="mattressAdjust">
+<label for="mattressPosition">Mattress position</label>
+<input id="mattressPosition" type="range" min="0" max="100" step="1" value="100" disabled />
+<div class="mattressEnds"><span>Window</span><span>Door</span></div>
+<div>From window wall <b id="windowDistance">—</b></div>
+</div>
+<div id="heightActions" hidden><button id="restoreHeight" title="Restore saved room settings">Revert</button><button id="saveHeight" class="primary" hidden>Save changes</button></div>
 </div>
 </div></div>
 </div>

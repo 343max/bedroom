@@ -3,7 +3,7 @@ import {ladderAt,beginWalkClimb,walkPose,stepOnBed,beginDescent,mattressEye} fro
 import validator from 'gltf-validator'
 import {BufferGeometry,BufferAttribute,Mesh,Raycaster,Vector3} from 'three'
 import cfg from '../room.json' with {type:'json'}
-import {L,H,W,D,N,B,area,outline,constrain} from './geometry.js'
+import {L,H,W,D,N,B,area,outline,constrain,mattressLeft} from './geometry.js'
 
 const data=new Uint8Array(await Bun.file('Bedroom.glb').arrayBuffer())
 const result=await validator.validateBytes(data)
@@ -117,7 +117,7 @@ near(limits(deck.filter(([x,y,z])=>z>low+1e-5&&z<high-1e-5),0)[0],layout.start)
 assert(limits(verts('Rails'),0)[0]>layout.front-.06,'Only the front edge should have rails')
 near(limits(mattress,0)[0],layout.mattressOrigin[0])
 near(limits(mattress,2)[0],layout.mattressOrigin[1])
-near(layout.front-limits(mattress,0)[1],b.frontInset)
+near(mx,mattressLeft(b,layout,b.mattressPosition??100))
 const bedding=gltf.nodes.find(node=>node.name==='Mattress').children.map(id=>gltf.nodes[id].name)
 assert.deepEqual(bedding.slice().sort(),['Blanket1','Blanket2','Pillow1','Pillow2'])
 for(const name of bedding){
@@ -131,7 +131,7 @@ for(const name of bedding){
 console.log('Paired pillows and blankets attached to the mattress passed.')
 const surround=limits(verts('Surround'),0)
 near(surround[0],layout.mattressOrigin[0]-.008)
-near(surround[1],layout.front-b.frontInset+.008)
+near(surround[1],mx+b.width+.008)
 // The whole sash (including its handle) must fit between the two returns
 // wherever it extends inside the room. Sample the full sweep at 0.5 degrees.
 let sideGap=Infinity
@@ -159,11 +159,19 @@ near(ladderNode.rotation[2],Math.sin(layout.tilt/2))
 for(let extra=layout.minExtension;extra<=layout.maxExtension;extra++){
   const delta=(extra-b.extensionCm)/100
   assert(layout.front+delta<=doorX-.02,'Platform in door sweep')
-  assert(surround[0]+delta>=layout.start,'Surround overhangs window cutout')
-  assert(surround[1]+delta<layout.front+delta-.052,'Rail overlaps mattress surround')
+  const current={...layout,front:layout.front+delta}
+  const min=mattressLeft(b,current,0),max=mattressLeft(b,current,100)
+  assert(min<=max)
+  near(min,layout.start+.008)
+  near(max+b.width,current.front-b.frontInset)
+  for(const percent of [0,25,50,75,100]){
+    const shift=mattressLeft(b,current,percent)-mx
+    assert(surround[0]+shift>=layout.start-1e-6,'Surround overhangs window cutout')
+    assert(surround[1]+shift<current.front-.052,'Rail overlaps mattress surround')
+  }
   assert(b.ladder.wallX-b.ladder.width/2>layout.front+delta+.02,'Stored ladder overlaps platform')
 }
-console.log('Platform extensions checked (cm)',layout.minExtension,layout.maxExtension,'with fixed mattress inset',b.frontInset)
+console.log('Platform extensions checked (cm)',layout.minExtension,layout.maxExtension,'across mattress positions from window to door')
 assert(windowGap>0,'Check platform position against sash travel')
 assert(limits(verts('Steps'),0)[1]<N,'Steps cross the end of the niche')
 const sb=layout.stairBox,stairBox=verts('StairBox')

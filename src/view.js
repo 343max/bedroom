@@ -502,11 +502,11 @@ async function install(bytes){
     shadow.scale.y*=(W+.18)/(oldW+.18)
     shadow.position.set(L/2,-.102,W/2+.03)
         scene.add(next);model=next
-    bindHeight(next,()=>{dirty=true},MODEL?null:(action,cm,extension)=>sendState(action,cm,extension))
+    bindHeight(next,()=>{dirty=true},MODEL?null:sendState)
     bindDesk(()=>{dirty=true},MODEL?null:()=>sendState('preview',$('#height').valueAsNumber,$('#extension').valueAsNumber))
     if(pendingPreview){
-      const {cm,extension,desk}=pendingPreview
-      updateHeight(cm,extension)
+      const {cm,extension,desk,mattressPosition}=pendingPreview
+      updateHeight(cm,extension,mattressPosition)
       if(desk)setDesk(desk,false)
     }
     if(previous){
@@ -526,7 +526,7 @@ async function install(bytes){
 let socket,pendingPreview=null
 function sendState(action,cm,extension){
   if(socket?.readyState!==WebSocket.OPEN)return false
-  socket.send(JSON.stringify({action,cm,extension,desk:deskState()}))
+  socket.send(JSON.stringify({action,cm,extension,mattressPosition:bed.mattressPosition,desk:deskState()}))
   return true
 }
 function connect(){
@@ -538,7 +538,7 @@ function connect(){
     const msg=JSON.parse(data)
     if(msg.action==='preview'){
       pendingPreview=msg
-      updateHeight(msg.cm,msg.extension)
+      updateHeight(msg.cm,msg.extension,msg.mattressPosition)
       if(msg.desk)setDesk(msg.desk,false)
     }
   }
