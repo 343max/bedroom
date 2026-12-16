@@ -47,12 +47,31 @@ footer button{padding:0 8px;font-size:13px;gap:5px}footer .square{width:34px}.se
 @media(max-width:480px){footer button[data-mode]{flex-direction:column;gap:1px;font-size:11px;width:min(14vw,54px)}.tools .primary svg{display:none}.tools .primary{font-size:13px}}
 @media(max-height:520px){header,.tools{top:10px}footer{bottom:8px}#hint{display:none}#stick{bottom:80px}}
 #live{font-size:12px;color:#367758;margin-top:5px}
+#furniture{position:fixed;left:32px;top:129px;z-index:3;flex-direction:column;align-items:stretch;min-width:184px;padding:8px;gap:4px}
+#furniture button{justify-content:flex-start;font-size:14px;min-height:38px;padding:0 12px}
+#furniture button:disabled{opacity:.42;cursor:default}
+#clearance{border-top:1px solid #e1e4dc;padding:11px 8px 4px;margin-top:3px;font-size:12px;color:#62736b;line-height:1.8}
+#clearance b{font-variant-numeric:tabular-nums;color:#25443c;float:right;margin-left:10px}
+@media(max-width:1120px),(max-height:690px){
+ #furniture{top:102px;left:50%;transform:translateX(-50%);flex-direction:row;align-items:center;padding:4px;width:max-content;max-width:99vw}
+ #clearance{display:none}#furniture button{font-size:12px;padding:0 9px;min-height:33px;gap:5px}
+ #furniture svg.i{height:16px;width:16px}
+}
+@media(max-width:440px){#furniture button{padding:0 7px}#furniture svg.i{height:14px;width:14px}}
+@media(max-height:520px){#furniture{top:8px}#furniture svg.i{display:none}#furniture button{padding:0 6px}}
+@media(max-width:830px) and (max-height:520px){#furniture{top:72px;left:12px;transform:none;flex-direction:column;min-width:0}}
 </style></head>
 <body>
 <canvas id="canvas" aria-label="Interactive bedroom"></canvas><svg id="labels"></svg><svg id="plan" hidden></svg>
 <div id="status">Opening the model…</div>
 <header><div class="logo" data-icon="room"></div><div><h1>Bedroom</h1><div id="stats"></div><div id="live" hidden></div></div></header>
 <div class="tools"><button id="info" class="panel square" data-icon="info" aria-label="Model information" title="Model information"></button><button id="full" class="panel square" data-icon="full" aria-label="Full screen" title="Full screen"></button><button class="primary" data-icon="vr" id="vr">Enter VR</button></div>
+<div class="panel" id="furniture">
+<button id="bed" data-icon="bed" aria-pressed="true">Loft bed</button>
+<button id="stored" data-icon="ladder" aria-pressed="false"><span id="ladderAction">Store ladder</span></button>
+<button id="desk" data-icon="desk" aria-pressed="true" title="Example desk, 110 × 56 cm">Desk</button>
+<div id="clearance"><div>Below bed <b id="below"></b></div><div>Above mattress <b id="above"></b></div></div>
+</div>
 <div id="stick" hidden><span></span></div>
 <footer><div class="panel">
 <button data-mode="model" data-icon="cube" aria-pressed="true">Model</button>

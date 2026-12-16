@@ -1,0 +1,128 @@
+import * as T from 'three'
+import {clamp,H,W} from './geometry.js'
+
+export const state={bed:true,stored:false,desk:true,pulled:false}
+export let bed,layout
+const loftParts=new Set(['FrontLadder','Loft','Mattress','Steps','Rails','Shade'])
+let desk
+const deskParts=new Set(['Desk','Chair','ChairShadow'])
+export const isFurnished=name=>loftParts.has(name)||deskParts.has(name)
+export const showPart=name=>deskParts.has(name)?state.desk:state.bed
+const chairX=()=>layout.chair[0]+(state.pulled?desk.chair.pullOut:0)
+
+export function prepare(model){
+  bed=model.userData.room.loft
+  layout=model.userData.layout
+  desk=layout.desk
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=512
+  const ctx=canvas.getContext('2d')
+  ctx.filter='blur(30px)'
+  ctx.fillStyle='#4228114b';ctx.fillRect(35,10,395,500)
+  ctx.filter='blur(7px)'
+  ctx.fillStyle='#23150078'
+  for(const [x,z] of layout.posts)ctx.fillRect(512*x/2.65,512*z/W,24,24)
+  const shade=new T.Mesh(new T.PlaneGeometry(2.65,W),new T.MeshBasicMaterial({
+    map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false
+  }))
+  shade.rotation.x=-Math.PI/2;shade.position.set(1.325,.001,W/2)
+  shade.name='Shade';model.add(shade)
+  const disk=document.createElement('canvas')
+  disk.width=disk.height=128
+  const context=disk.getContext('2d')
+  const gradient=context.createRadialGradient(64,64,5,64,64,63)
+  gradient.addColorStop(0,'#2d170a66');gradient.addColorStop(.7,'#2d170a33');gradient.addColorStop(1,'#2d170a00')
+  context.fillStyle=gradient;context.fillRect(0,0,128,128)
+  const contact=new T.Mesh(new T.PlaneGeometry(.76,.76),new T.MeshBasicMaterial({map:new T.CanvasTexture(disk),transparent:true,depthWrite:false}))
+  contact.name='ChairShadow';contact.rotation.x=-Math.PI/2;contact.renderOrder=1;model.add(contact)
+  sync(model)
+}
+export function sync(model){
+  if(!model)return
+  const ladder=model.getObjectByName('FrontLadder')
+  model.getObjectByName('Chair').position.x=chairX()
+  model.getObjectByName('ChairShadow').position.set(chairX(),.002,layout.chair[2])
+  const {stored}=state
+  ladder.rotation.set(0,stored?Math.PI/2:0,stored?0:layout.tilt)
+  ladder.position.set(stored?bed.ladder.wallX:layout.foot,.003,stored ? .057 : bed.ladder.center)
+  const elem=id=>document.getElementById(id)
+  elem('bed').setAttribute('aria-pressed',state.bed)
+  elem('desk').setAttribute('aria-pressed',state.desk)
+  elem('desk').title=`Desk · ${Math.round(desk.width*100)} × ${Math.round(desk.depth*100)} cm`
+  elem('stored').disabled=!state.bed
+  elem('stored').setAttribute('aria-pressed',stored)
+  elem('ladderAction').textContent=stored?'Attach ladder':'Store ladder'
+  elem('clearance').hidden=!state.bed
+  elem('below').textContent=bed.clearBelow.toFixed(2)+' m'
+  elem('above').textContent=Math.round(100*(H-layout.mattressTop))+' cm'
+}
+
+export function avoidFurniture([x,z]){
+  if(!layout)return [x,z]
+  function block(x1,z1,x2,z2){
+    if(x<x1||x>x2||z<z1||z>z2)return
+    const dist=Math.min(x-x1,x2-x,z-z1,z2-z)
+    if(dist===x-x1)x=x1
+    else if(dist===x2-x)x=x2
+    else if(dist===z-z1)z=z1
+    else z=z2
+  }
+  if(state.bed){
+    for(const [a,c] of layout.posts)block(a-.135,c-.135,a+.225,c+.225)
+    if(x<layout.back+.08)z=Math.min(z,layout.side-.125)
+    const {center,width,wallX}=bed.ladder
+    if(state.stored&&Math.abs(x-wallX)<width/2+.12)z=Math.max(z,.22)
+    if(!state.stored)block(layout.front-.105,center-width/2-.14,layout.foot+.15,center+width/2+.14)
+  }
+  if(state.desk){
+    const dx=x-chairX(),dz=z-layout.chair[2],dist=Math.hypot(dx,dz)
+    if(dist<.415){
+      x=chairX()+.415*(dist?dx/dist:1)
+      z=layout.chair[2]+.415*(dist?dz/dist:0)
+    }
+  }
+  if(state.desk)block(-1,desk.z-.14,desk.x+desk.depth+.14,desk.z+desk.width+.14)
+  return [x,z]
+}
+
+export function planBed({u,to,pt,rect,label,font}){
+  if(!bed)return ''
+  let result=''
+  if(state.bed){
+    const {start,front,end,side,back,foot,posts,landing,notch:[near,far]}=layout
+    const {width,length,mattressOrigin:[x,z],steps,ladder}=bed
+    const {center,width:span,wallX}=ladder
+    const midX=x+width/2, midZ=z+length*(state.desk ? .215 : .5)
+    const size=clamp(u*.105,10,15)
+    const [a,c]=to([x,z])
+    result+=`<path d="M${pt(0,.012)} L${pt(front,.012)} L${pt(front,end)} L${pt(back,end)} L${pt(back,side)} L${pt(0,side)} L${pt(0,far)} L${pt(start,far)} L${pt(start,near)} L${pt(0,near)} Z" fill="#e3e7e5" fill-opacity=".72" stroke="#708079"/>
+      <rect x="${a}" y="${c}" width="${width*u}" height="${length*u}" rx="${u*.068}" stroke="#ac9e85" fill="#fffdf7"/>
+      ${label(midX,midZ,'Loft bed',0,size*1.25)}
+      ${label(midX,midZ+1.65*size/u,Math.round(width*100)+' × '+Math.round(length*100)+' cm',0,size,'#766957')}`
+    result+=`<path d="M${pt(0,near)} H${to([start,near])[0]} V${to([start,far])[1]} H${to([0,far])[0]}" fill="none" stroke="#975827" stroke-width="2"/>`
+    for(const [x,z] of posts)result+=rect(x,z,.09,.09,'#82958e')
+    result+=rect(0,side,landing,W-side-.023,'#dee5e1')
+    for(let i=0;i<steps;i++){
+      const left=landing+i*(back-landing)/steps
+      result+=rect(left,side+.01,(back-landing)/steps-.011,W-side-.034,'#b2c2bd')
+    }
+    const [lx,lz]=state.stored?[wallX-span/2,.046]:[front,center-span/2]
+    const len=state.stored?span:foot-front
+    const wide=state.stored ? .05 : span
+    result+=rect(lx,lz,len,wide,'#d7e3df')
+    if(!state.stored)for(let i=0;i<7;i++)result+=rect(lx+len*i/7,lz,.009,wide,'#46615c')
+    for(const z of [lz,lz+wide-.02])result+=rect(lx,z,len,.02,'#213e38')
+    result+=`<rect x="${to([lx,lz])[0]-4}" y="${to([lx,lz])[1]-4}" width="${u*len+8}" height="${u*wide+8}" fill="transparent" data-part="FrontLadder"/>`
+  }
+  if(state.desk){
+    const {x,z,depth,width}=desk
+    result+=`<rect x="${to([x,z])[0]}" y="${to([x,z])[1]}" width="${depth*u}" height="${width*u}" rx="3" fill="#d3e2df" fill-opacity=".92" stroke="#528072" stroke-dasharray="${state.bed?'5 3':'none'}"/>`+label(x+depth*.39,z+width/2,'Desk',-90,font)
+    const [cx,cz]=to([chairX(),layout.chair[2]])
+    result+=`<g transform="translate(${cx} ${cz}) scale(${u})">
+      <rect x="-.235" y="-.238" width=".45" height=".476" rx=".08" stroke="#455d53" stroke-width=".012" fill="#${desk.chair.fabric}"/>
+      <path d="M.21 -.21 Q.29 0 .21 .21" stroke="#40574e" fill="none" stroke-width=".042" stroke-linecap="round"/>
+      <rect x="-.24" y="-.24" width=".54" height=".48" fill="transparent" data-part="Chair"/>
+    </g>`
+  }
+  return result
+}

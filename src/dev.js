@@ -40,4 +40,4 @@ function edited(){
   timer=setTimeout(update,160)
 }
 watch('.',(_,file)=>{if(file==='room.json')edited()})
-watch('src',(_,file)=>{if(file==='model.py')edited()})
+watch('src',(_,file)=>{if(file==='model.py'||file==='loft.py')edited()})

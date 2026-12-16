@@ -59,3 +59,84 @@ for(const name of parts){
   }
 }
 console.log('Door swing, hinge coordinates and all five opening tracks passed.')
+
+// Use the exported vertices, including handles and ladder feet, for conservative
+// swept envelopes. Comparing the complete horizontal radius covers all angles.
+const {loft:b}=cfg
+const {layout}=gltf.scenes[0].extras
+const verts=name=>gltf.meshes.find(m=>m.name===name).primitives.flatMap(p=>{
+  const a=gltf.accessors[p.attributes.POSITION],v=gltf.bufferViews[a.bufferView]
+  const arr=new Float32Array(data.buffer,28+jsonLength+v.byteOffset,a.count*3)
+  return Array.from({length:a.count},(_,i)=>arr.subarray(i*3,i*3+3))
+})
+const limits=(points,i)=>points.reduce(([l,h],p)=>[Math.min(l,p[i]),Math.max(h,p[i])],[Infinity,-Infinity])
+const mattress=verts('Mattress')
+for(const [axis,size] of [[0,b.width],[1,b.mattressHeight],[2,b.length]]){
+  const [min,max]=limits(mattress,axis)
+  near(max-min,size)
+}
+near(limits(mattress,1)[1],b.clearBelow+b.platformThickness+b.frameHeight+b.mattressHeight)
+near(limits(verts('Loft').filter(([x,y,z])=>y>0&&z>.25&&z<1.75),1)[0],b.clearBelow)
+const ladder=verts('FrontLadder').map(([x,y,z])=>[
+  layout.foot+x*Math.cos(layout.tilt)-y*Math.sin(layout.tilt),
+  .003+x*Math.sin(layout.tilt)+y*Math.cos(layout.tilt),b.ladder.center+z])
+const radial=name=>verts(name).reduce((max,[x,,z])=>Math.max(max,Math.hypot(x,z)),0)
+const doorX=L-.05-radial('Door')
+const gap=doorX-limits(ladder,0)[1]
+const winX=-cfg.window.depth+.081+Math.max(...parts.slice(1).map(radial))
+const windowGap=layout.start-winX
+const [low,high]=layout.notch
+const deck=verts('Loft')
+near(limits(deck.filter(([x,y,z])=>y>=b.clearBelow&&z<low),0)[0],0)
+near(limits(deck.filter(([x,y,z])=>y>=b.clearBelow&&z>high),0)[0],0)
+near(limits(deck.filter(([x,y,z])=>z>low+1e-5&&z<high-1e-5),0)[0],layout.start)
+assert(limits(verts('Rails'),0)[0]>layout.front-.06,'Only the front edge should have rails')
+assert(b.mattressOrigin[0]-.008>=layout.start)
+// The whole sash (including its handle) must fit between the two returns
+// wherever it extends inside the room. Sample the full sweep at 0.5 degrees.
+let sideGap=Infinity
+for(const name of parts.slice(1)){
+  const node=gltf.nodes.find(n=>n.name===name)
+  const [px,,pz]=node.translation,points=verts(name)
+  for(let i=0;i<=180;i++){
+    const t=i*node.extras.openAngle/180,c=Math.cos(t),s=Math.sin(t)
+    for(const [x,,z] of points){
+      if(px+x*c+z*s<=0)continue
+      const worldZ=pz-x*s+z*c
+      sideGap=Math.min(sideGap,worldZ-low,high-worldZ)
+    }
+  }
+}
+assert(sideGap>0,'Window hardware would hit cutout sides')
+console.log('Narrowest sash side clearance (cm)',(100*sideGap).toFixed(1))
+assert(gap>0,'Check ladder position against door swing')
+assert(windowGap>0,'Check platform position against sash travel')
+assert(limits(verts('Steps'),0)[1]<N,'Steps cross the end of the niche')
+assert(limits(verts('FrontLadder'),1)[1]<H)
+assert(b.ladder.wallX+b.ladder.width/2<L-.02&&b.ladder.wallX-b.ladder.width/2>layout.front)
+console.log('Estimated headroom below / above (m)',b.clearBelow,(H-layout.mattressTop).toFixed(2))
+console.log('Conservative X-axis gaps in the model (cm): ladder to door, platform to window', (gap*100).toFixed(1),(windowGap*100).toFixed(1))
+
+const desk=verts('Desk')
+const [deskLeft,deskRight]=limits(desk,2)
+const [deskBack,deskFront]=limits(desk,0)
+const tableTop=limits(desk,1)[1]
+near(deskRight-deskLeft,cfg.desk.width)
+near(deskFront-deskBack,cfg.desk.depth)
+near(tableTop,cfg.desk.height)
+near((deskLeft+deskRight)/2,cfg.window.offset+cfg.window.width/2)
+const sashBottom=Math.min(...['LowerLeft','LowerRight'].map(name=>
+  gltf.nodes.find(n=>n.name===name).translation[1]+limits(verts(name),1)[0]))
+assert(sashBottom>tableTop,'Desktop obstructs the lower window')
+for(const [x,z] of layout.posts){
+  assert(x>deskFront||x+.09<deskBack||z>deskRight||z+.09<deskLeft,'A desk edge overlaps a post')
+}
+console.log('Vertical gap between desktop and lower sashes (cm)',((sashBottom-tableTop)*100).toFixed(1))
+
+const chair=verts('Chair'),[chairX,,chairZ]=layout.chair
+near(chairZ,(deskLeft+deskRight)/2)
+near(limits(chair,1)[0],0)
+assert(chairX+limits(chair,0)[0]<deskFront,'Chair should tuck under desk')
+assert(chairX+limits(chair.filter(p=>p[1]>=tableTop-.07),0)[0]>deskFront)
+assert(chairX+limits(chair,0)[1]+cfg.desk.chair.pullOut<layout.front)
+console.log('Desk chair alignment and tuck / pull-out positions passed.')

@@ -1,0 +1,195 @@
+"""Variant 4 layout study. X points from the window to the door, Y upwards."""
+import math
+import numpy as np
+
+
+def loft(cfg, mat, box, face, cap, grain):
+    b = cfg['loft']
+    clear, depth = b['clearBelow'], b['platformThickness']
+    top = clear + depth
+    base = top + b['frameHeight']
+    high = base + b['mattressHeight']
+    x0,z0 = b['mattressOrigin']
+    x1,z1 = x0+b['width'], z0+b['length']
+    front = x1+.13
+    end = cfg['widthAtWindow']-cfg['niche']['depth']-.015
+    side = z1+.045
+    # Only the casements interrupt the wall-to-wall edge. The handles sweep
+    # slightly beyond the plaster opening when the leaves turn through 90°.
+    win,cut = cfg['window'],b['windowCutout']
+    start = cut['depth']
+    near = win['offset']-cut['sideAllowance']
+    far = win['offset']+win['width']+cut['sideAllowance']
+    assert 0<near<far<side and x0-.008>=start
+    back = cfg['niche']['length']+.005
+    rail = top+.395
+    ladder = b['ladder']
+    center, span, run = ladder['center'],ladder['width'],ladder['run']
+    tilt = math.atan2(run,top)
+    foot = front+.04+run
+    assert high<cfg['height'] and 0<start<x1<front<cfg['length']
+    assert 0<z0<z1<side<end and center-span/2>0 and center+span/2<end
+    layout = dict(front=front,end=end,start=start,side=side,back=back,foot=foot,top=top,
+                  mattressTop=high,tilt=tilt,posts=[],notch=[near,far])
+    # White paint with a fine grain and a separate satin finish on the front rail.
+    ash = mat('Painted ash',b['paint'],grain)
+    recess = mat('Recessed joints','a5a9a7')
+    metal = mat('Satin graphite',b['railColor'],metal=.26)
+    enamel = mat('Ladder enamel',b['paint'],metal=.035)
+    feet = mat('Foot pads','39423f')
+    linen = mat('Cotton ticking','f9f7ef')
+    seam = mat('Bound seam','d3cabb')
+    pad = mat('Mattress border','e6e1d5')
+    # Platform has a cut-out along the stair side. Keep the four posts clear of
+    # the skirting, the front access and the operable window.
+    for x,z in [(.022,.025),(front-.099,.025),(front-.099,end-.10),(.022,side-.10)]:
+        layout['posts'].append([x,z])
+        box('Loft',ash,x,x+.09,0,clear,z,z+.09,.07)
+    # Directly abut plaster on each side of the window, without an unbroken
+    # strip of decking behind the cutout.
+    for xa,xb,za,zb in [(0,start,.012,near),(0,start,far,side),
+                        (start,back,.012,side),(back,front,.012,end)]:
+        box('Loft',ash,xa,xb,clear,top-.022,za,zb,.14)
+        box('Loft',recess,xa+.003,xb-.003,top-.022,top-.019,za+.003,zb-.003)
+        box('Loft',ash,xa,xb,top-.019,top,za,zb,.13)
+    # A separate 10 cm mattress surround, as shown on the movable base.
+    box('Loft',recess,x0+.01,x1-.01,top,top+.009,z0+.01,z1-.01)
+    box('Loft',ash,x0-.008,x1+.008,top+.009,base,z0-.008,z1+.008,.08)
+
+    def bar(name,m,a,b,width,thick=None):
+        # A rectangular extrusion along a sloping axis in the XY plane.
+        a,b = np.array(a),np.array(b)
+        x,y,_ = (b-a)/np.linalg.norm(b-a)
+        u = np.array([y,-x,0])*width*.5
+        v = np.array([0,0,(thick or width)*.5])
+        p = [c+i*u+j*v for c in [a,b] for j in [-1,1] for i in [-1,1]]
+        for order in [(0,1,3,2),(4,6,7,5),(0,2,6,4),(1,5,7,3),(0,4,5,1),(2,3,7,6)]:
+            face(name,m,*(p[i] for i in order))
+
+    # Stair treads climb toward the window, beside the mattress in the niche.
+    edge = cfg['widthAtWindow']-.023
+    first,last = back-.155,.315
+    steps=b['steps']
+    rise=top/(steps+1)
+    pitch=(first-last)/(steps-1)
+    for z in [side+.02,edge-.024]:
+        bar('Steps',ash,(first+pitch*.85,.023,z),(last-pitch*.76,top-.056,z),.096,.04)
+    box('Steps',ash,0,last,top-.09,top,side,edge)
+    layout['landing']=last
+    for i in range(steps):
+        x,y=first-i*pitch,(i+1)*rise
+        box('Steps',ash,x-.069,x+.069,y-.035,y,side+.01,edge-.01,.05)
+    # The front rail has a gap for the removable ladder.
+    for a,c in [(.028,center-span/2-.055),(center+span/2+.055,end-.025)]:
+        x=front-.033
+        box('Rails',metal,x-.013,x+.013,rail-.024,rail,a-.012,c+.012)
+        for z in (a,(a+c)/2,c):
+            box('Rails',metal,x-.011,x+.011,top,rail-.024,z-.011,z+.011)
+            box('Rails',metal,x-.019,x+.019,top,top+.025,z-.019,z+.019)
+    # This entire node uses a local origin at the foot, for rigid wall storage.
+    length=(top+.225)/math.cos(tilt)
+    for z in [-span/2+.015,span/2-.015]:
+        box('FrontLadder',enamel,-.016,.016,.012,length,z-.015,z+.015)
+        hook=(top-.032)/math.cos(tilt)
+        box('FrontLadder',enamel,-.052,-.014,hook-.014,hook+.014,z-.013,z+.013)
+        box('FrontLadder',feet,-.018,.018,0,.03,z-.017,z+.017)
+    for y in np.linspace(.205,(top-.14)/math.cos(tilt),8):
+        box('FrontLadder',enamel,-.019,.019,y-.014,y+.014,-span/2+.03,span/2-.03)
+    # Rounded mattress with two piped borders.
+    def ring(y,inset):
+        p=[]
+        r=.064
+        for a,bz,angle in [(x0+r,z0+r,180),(x1-r,z0+r,270),(x1-r,z1-r,0),(x0+r,z1-r,90)]:
+            for t in np.deg2rad(np.linspace(angle,angle+90,8)):
+                p.append(np.array([a+(r-inset)*math.cos(t),y,bz+(r-inset)*math.sin(t)]))
+        return p
+    def band(one,two,m):
+        for i in range(len(one)):
+            face('Mattress',m,one[i-1],two[i-1],two[i],one[i])
+    prev=ring(base,.022)
+    for y,inset,m in [(base+.01,.004,linen),(base+.015,0,seam),(base+.021,.002,linen),
+                      (high-.024,.002,pad),(high-.019,0,seam),(high-.014,.002,linen),
+                      (high-.004,.013,linen),(high,.026,linen)]:
+        new=ring(y,inset)
+        band(prev,new,m)
+        prev=new
+    cap('Mattress',linen,prev,True)
+    cap('Mattress',pad,ring(base,.022),False)
+    # Placeholder desk centred on the measured window. The viewer can hide
+    # the desk independently from the loft and its two access points.
+    desk=cfg['desk']
+    dx=desk['wallGap']
+    dz=win['offset']+(win['width']-desk['width'])/2
+    ex,ez=dx+desk['depth'],dz+desk['width']
+    h=desk['height']
+    layout['desk']={**desk,'x':dx,'z':dz}
+    desk_top=mat('Warm white laminate','f7f5ef')
+    steel=mat('Desk legs','646e6b',metal=.22)
+    box('Desk',desk_top,dx,ex,h-.03,h,dz,ez,.05)
+    box('Desk',steel,dx+.03,ex-.03,h-.062,h-.03,dz+.03,ez-.03,.1)
+    for x in [dx+.045,ex-.045]:
+        for z in [dz+.045,ez-.045]:
+            box('Desk',steel,x-.018,x+.018,.014,h-.062,z-.018,z+.018,.06)
+            box('Desk',feet,x-.016,x+.016,0,.014,z-.016,z+.016)
+    return layout,ash
+
+
+def desk_chair(cfg,layout,mat,face,cap):
+    """Rounded armless task chair in local coordinates, facing the window (-X)."""
+    seat=mat('Sage upholstery',cfg['desk']['chair']['fabric'])
+    edge=mat('Woven edge','596f66')
+    iron=mat('Graphite swivel base','394343',metal=.22)
+    chrome=mat('Brushed column','a0a9a5',metal=.45)
+    tyre=mat('Soft caster','292e30')
+    spec=cfg['desk']['chair']
+    layout['chair']=[layout['desk']['x']+cfg['desk']['depth']+.075,0,
+                     layout['desk']['z']+cfg['desk']['width']/2]
+    h=spec['seatHeight']
+
+    def cylinder(a,b,r,m,sides=12):
+        start,end=np.array(a),np.array(b)
+        axis=(end-start)/np.linalg.norm(end-start)
+        u=np.cross(axis,[1,0,0] if abs(axis[0])<.9 else [0,1,0])
+        u/=np.linalg.norm(u)
+        v=np.cross(axis,u)
+        ring=np.array([r*(math.cos(t)*u+math.sin(t)*v) for t in np.arange(sides)*2*math.pi/sides])
+        for i in range(sides):
+            a,c=ring[i-1],ring[i]
+            face('Chair',m,start+a,start+c,end+c,end+a)
+        for i in range(1,sides//2):
+            a,c,d,e=ring[0],ring[2*i-1],ring[2*i],ring[2*i+1]
+            face('Chair',m,end+a,end+c,end+d,end+e)
+            face('Chair',m,start+e,start+d,start+c,start+a)
+
+    # Five radiating spokes, twin wheels, lift cylinder and backrest support.
+    for t in np.arange(5)*math.tau/5:
+        step=np.array([math.cos(t),0,math.sin(t)])
+        cross=np.array([-step[2],0,step[0]])
+        caster=step*.266+[0,.031,0]
+        cylinder([0,.124,0],caster+[0,.049,0],.017,iron)
+        cylinder(caster,caster+[0,.049,0],.012,iron)
+        for sign in [-1,1]:
+            cylinder(caster+cross*.003*sign,caster+cross*.021*sign,.031,tyre)
+    cylinder([0,.079,0],[0,.267,0],.037,iron,20)
+    cylinder([0,.267,0],[0,h-.065,0],.023,chrome,20)
+    cylinder([0,h-.094,0],[0,h-.057,0],.12,iron,24)
+    cylinder([0,h-.082,0],[.255,h-.076,0],.021,iron)
+    cylinder([.255,h-.076,0],[.282,h+.234,0],.022,iron)
+
+    def cushion(a,b,rad,transform,thickness):
+        rings=[]
+        for inset,level in [(.022,0),(.006,.14),(0,.31),(0,.63),(.004,.8),(.014,.95),(.033,1)]:
+            points=[]
+            for x,z,angle in [(-a+rad,-b+rad,180),(a-rad,-b+rad,270),(a-rad,b-rad,0),(-a+rad,b-rad,90)]:
+                for t in np.deg2rad(np.linspace(angle,angle+90,7)):
+                    points.append(np.array(transform(x+(rad-inset)*math.cos(t),level*thickness,z+(rad-inset)*math.sin(t))))
+            rings.append(points)
+        for j,(prev,nxt) in enumerate(zip(rings,rings[1:])):
+            for i in range(len(prev)):
+                face('Chair',edge if j in (0,2) else seat,prev[i-1],nxt[i-1],nxt[i],prev[i])
+        cap('Chair',seat,rings[0],False)
+        cap('Chair',seat,rings[-1],True)
+
+    cushion(.225,.238,.078,lambda x,y,z:[x-.01,h-.074+y,z],.074)
+    # Rotate the same rounded profile upright, bow it around the sitter.
+    cushion(.195,.227,.098,lambda x,y,z:[.266+.11*x-y-.78*z*z,h+.252+x,z],.052)

@@ -1,10 +1,23 @@
 # Bedroom
 
-An editable, empty reconstruction of the bedroom in `16.12.2026.glb`. The source scan stays outside Git. The model contains the shell, skirting, recessed window and inward-opening door. It has no furniture, personal photographs or scanned textures.
+An editable reconstruction of the bedroom with a white loft bed, removable ladder and window desk. The source scan and design drawings stay outside Git. The empty shell with operable door and windows is preserved at Git tag `empty-room` (commit `dbc3a13`).
 
 - Open [viewer/index.html](viewer/index.html) directly for an offline walkthrough. The GLB is embedded. The saved page is a snapshot.
 - Import [Bedroom.glb](Bedroom.glb) in a 3D editor. One unit equals one metre. Y points up. X runs from the window wall to the door and Z from the straight long wall towards the recess.
 - Edit [room.json](room.json) for dimensions in metres and the six-digit wall paint colour. The geometry generator is [src/model.py](src/model.py).
+
+## Loft bed study
+
+The model follows the layout of Anna Bormann’s Variant 4 with a 180 × 200 cm mattress. The platform meets the window wall on both sides of a 109 cm wide, 20 cm deep cutout. The mattress remains rectangular. The fixed steps occupy the side recess. The graphite railing runs along the exposed front edge, with a central opening for the white ladder.
+
+- **Loft bed** shows or hides the whole bed assembly. **Desk** does the same for the window desk and chair. Turn both off to see the empty room.
+- **Store ladder** places the front ladder upright against the long wall. Click the ladder in either position to switch. In Quest, aim at a rung or upright and press the trigger.
+- Click the sage chair to pull it out by 48 cm or tuck it in. The desk is centred under the window. Its sample dimensions are 110 × 56 × 74 cm. The chair seat is 46 cm high. The chair and ladder also move when selected in Plan.
+- The GLB starts with the front ladder attached and chair tucked. The viewer preserves furniture settings across live geometry updates. Edit `loft` and `desk` in [room.json](room.json) or [src/loft.py](src/loft.py) for the next iteration.
+
+The 2.05 m clear space below the platform is a design choice. Adding a 10 cm platform, 10 cm mattress base and 18 cm mattress puts the top at 2.43 m. The estimated 3.22 m ceiling leaves 79 cm over the mattress. The stairs, rail, supports and hardware are visual approximations. This is a layout study. A builder should confirm the structure, access and guard design before fabrication.
+
+The model leaves about 2.2 cm of clearance at the cutout and 11.2 cm above the bare desktop when the windows swing. Objects on the desk can obstruct them. The deployed ladder sits outside the estimated door sweep. Check actual window projection, handles, frame, ladder and door swing on site. Small changes to these estimates can change the fit.
 
 ## Live workflow on this Mac
 
@@ -13,7 +26,7 @@ From this repository, start the local server with `bun run dev`. Keep that termi
 1. With developer mode enabled on the Quest, connect it via a USB data cable. Approve USB debugging from this Mac in the headset.
 2. In another terminal in this folder, run `bun run quest`. This runs `adb reverse tcp:8080 tcp:8080`. It forwards the headset's loopback port to the Mac. Repeat after reconnecting USB. If needed, use `adb devices` to check the connection.
 3. In Quest Browser, open **http://localhost:8080** and select **Enter VR**. Keep the cable connected. Use the left stick for movement and the right stick for 30° turns. Head tracking sets eye height. Keep the physical play area clear and respect the headset boundary. The virtual room is not aligned to your real walls.
-4. Save an edit to `room.json` or `src/model.py` on the Mac. For a quick trial, change `paint` from `f6f2e9` to `659188`. Bun regenerates the GLB and pushes it over a local WebSocket. The open viewer replaces the scene and measurements together while keeping your view and headset session. A failed model build leaves the last successful room visible. Browser interface code changes require restarting the server and refreshing the page.
+4. Save an edit to `room.json`, `src/loft.py` or `src/model.py` on the Mac. For a quick trial, change `paint` from `f6f2e9` to `659188`. Bun regenerates the GLB and pushes it over a local WebSocket. The open viewer replaces the scene and measurements together while keeping your view and headset session. A failed model build leaves the last successful room visible. Browser interface code changes require restarting the server and refreshing the page.
 5. Run `bun run build` to regenerate the standalone HTML and GLB and run the checks. Commit the source and regenerated files together. To stop the live server press Control-C. Remove the forwarding rule with `adb reverse --remove tcp:8080`.
 
 The server binds only to the Mac's loopback address. No internet hosting is needed. A private LAN HTTP address can lack the secure context required by WebXR. If port 8080 is busy, use e.g. `PORT=8081 bun run dev` with `adb reverse tcp:8080 tcp:8081`.
@@ -42,7 +55,7 @@ bun run build
 bun run dev
 ```
 
-Bun handles bundling, the dev server and model updates. It invokes the local Python environment for mesh generation and procedural wood textures. Three.js renders the GLB and handles WebXR. `bun run check` validates the GLB and compares its footprint, floor and ceiling elevations, window width and embedded settings to the input. It also checks the movement boundary.
+Bun handles bundling, the dev server and model updates. It invokes the local Python environment for mesh generation and procedural wood textures. Three.js renders the GLB and handles WebXR. `bun run check` validates the GLB and compares its footprint, floor and ceiling elevations, window width and embedded settings to the input. It also checks movement bounds, the front rail, mattress dimensions, desktop, chair, and the window and door swing envelopes.
 
 ## How to read the measurements
 

@@ -1,7 +1,9 @@
 import {L,W,D,B,N,n,d,w,outline,area,H} from './geometry.js'
+import {planBed,state} from './furniture.js'
 export function plan(width,height,show,door=0,left=0,right=0){
-  const u=Math.min((width-18)/(L+1.6),(height-(height<520?123:218))/(W+1.43))
-  const x=(width-u*L)/2+u*.06,y=(height-u*W)/2-8
+  const compact=height>520&&(width<=1120||height<=690)
+  const u=Math.min((width-18)/(L+1.6),(height-(height<=520?123:compact?286:218))/(W+1.43))
+  const x=(width-u*L)/2+u*.06,y=(height-u*W)/2+(compact?28:-8)
   const to=([a,b])=>[x+a*u,y+b*u]
   const pt=(a,b)=>to([a,b]).join(',')
   const path=pts=>pts.map(p=>to(p).join(',')).join(' ')
@@ -36,6 +38,7 @@ export function plan(width,height,show,door=0,left=0,right=0){
     ${rect(-w.depth,sill,w.depth,w.width,'#deeceb')}
     <path d="M${pt(0,sill)} H${x-u*w.depth} v${u*w.width} H${x} M${pt(-w.depth+.05,sill)} v${u*w.width}" fill="none" stroke="#527c7e" stroke-width="2"/>
     ${rect(L-.006,d.offset,.09,d.width,'#f5e1c4')}
+    ${planBed({u,to,pt,rect,label,font})}
     <rect x="${x-u*w.depth}" y="${y+u*sill}" width="${u*w.depth}" height="${u*w.width}" fill="transparent" data-part="Windows"/>
     ${casement('LowerLeft',sill+.037,1,left)}${casement('LowerRight',end-.037,-1,right)}
     ${show?swing:''}
@@ -43,8 +46,8 @@ export function plan(width,height,show,door=0,left=0,right=0){
     <circle cx="${x+u*hx}" cy="${y+u*q}" r="${Math.max(4,.035*u)}" fill="#744925"/>
     <path d="M${pt(hx,q)} L${tip}" stroke="transparent" stroke-width="22" data-part="Door"/>
     <path d="M${pt(0,B)} H${x+N*u}" stroke="#8a938c" stroke-dasharray="5 5"/>
-    ${label(L/2,1.02,area.toFixed(2)+' m²',0,font*1.6)}
-    ${label(L/2,1.02+2*font/u,meters(H)+' ceiling',0,font*.9,'#667870')}
+    ${state.bed?'':label(L/2,(state.desk ? .55 : 1.02),area.toFixed(2)+' m²',0,font*1.6)}
+    ${state.bed?'':label(L/2,(state.desk ? .55 : 1.02)+2*font/u,meters(H)+' ceiling',0,font*.9,'#667870')}
     ${show?dim(0,-.25,L,-.25,-off)+dim(-.54,0,-.54,W,-off,-90)+dim(L+.33,0,L+.33,D,off,-90)+
     dim(0,W+.23,N,W+.23,off)+
     label(-w.depth*.44,(sill+end)/2,meters(w.width),-90)+

@@ -3,6 +3,7 @@ import io, json, math, struct
 from pathlib import Path
 from collections import defaultdict
 import numpy as np
+from loft import loft, desk_chair
 from PIL import Image
 
 cfg = json.loads(Path('room.json').read_text())
@@ -58,6 +59,7 @@ def texture(floor):
             grain[seam,sl]-=.25
             grain[seam:,sl]+=.04
         rgb=[192,151,108]
+    elif floor is None: rgb=[251,251,251];grain*=.18
     else: rgb=[175,115,68]
     im=Image.fromarray(np.clip((grain[:,:,None]+1)*rgb,0,255).astype('uint8'))
     f=io.BytesIO()
@@ -185,6 +187,19 @@ for group,a,b,c,e,f in [('Long wall',0,L,0,.017,0),('Niche',0,N,W-.017,W,0),
     box(group,trim,a,b,0,.104,c,e,.075,f)
     box(group,trim,a,b,.104,.116,c+.003,e-.003,.075,f)
 
+def cap(group,m,ring,up):
+    p=np.asarray([np.mean(ring,axis=0),*ring])
+    ids=np.array([[0,i+1,(i+1)%len(ring)+1] for i in range(len(ring))])
+    if up:ids=ids[:,::-1]
+    a,b,c=p[ids[0]]
+    n=np.cross(b-a,c-a)
+    normal=np.tile(n/np.linalg.norm(n),(len(p),1))
+    color=np.tile([.91,.91,.9],(len(p),1))
+    batches[group,m].append((p,normal,p[:,[0,2]],color,ids.ravel()))
+
+layout,ash=loft(cfg,mat,box,face,cap,texture(None))
+desk_chair(cfg,layout,mat,face,cap)
+g['scenes'][0]['extras']['layout']=layout
 groups=defaultdict(list)
 for (name,m),parts in batches.items():
     p,norm,uv,col,ids=zip(*parts)
@@ -196,7 +211,12 @@ for (name,m),parts in batches.items():
         coords-=hinges[name][0]
     attrs=dict(POSITION=accessor(coords,3,True),NORMAL=accessor(np.vstack(norm),3),
                COLOR_0=accessor(np.vstack(col),3))
-    if m in (oak,wood,dark):attrs['TEXCOORD_0']=accessor(np.vstack(uv),2)
+    if m==ash:
+        # Grain follows the longest dimension on each face.
+        for points,tex in zip(p,uv):
+            axes=np.argsort(np.ptp(points,axis=0))
+            tex[:]=points[:,axes[-2:]]/[.95,2.1]
+    if m in (oak,wood,dark,ash):attrs['TEXCOORD_0']=accessor(np.vstack(uv),2)
     groups[name].append(dict(attributes=attrs,indices=accessor(indices,1),material=m))
 # Independent rotation tracks also work in external animation players.
 g['animations']=[]
@@ -208,6 +228,10 @@ for name,prims in groups.items():
     node=dict(name=name,mesh=mesh)
     index=add('nodes',node)
     g['scenes'][0]['nodes'].append(index)
+    if name=='Chair':node.update(translation=layout['chair'])
+    if name=='FrontLadder':
+        t=layout['tilt']*.5
+        node.update(translation=[layout['foot'],.003,cfg['loft']['ladder']['center']],rotation=[0,0,math.sin(t),math.cos(t)])
     if name in hinges:
         pivot,sign=hinges[name]
         node.update(translation=pivot,extras=dict(openAngle=sign*math.pi/2))

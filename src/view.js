@@ -1,11 +1,16 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {configure,L,W,H,D,N,B,n,w,d,area,clamp,constrain,eyeHeight} from './geometry.js'
-import {installOpenings,toggle,angle,animate,aim,pointer,avoidDoor,isWindow} from './openings.js'
+import {installOpenings,toggle as toggleOpening,angle,animate,aim,pointer,avoidDoor,isWindow} from './openings.js'
+import {state,prepare,sync,avoidFurniture,isFurnished,showPart,bed,layout} from './furniture.js'
 import {plan} from './plan.js'
 
 const $=s=>document.querySelector(s)
 const icons={
+ bed:'M3 21V4 M21 21V8H3v4h18 M4 8V5h6v3m5 5v8m6-5h-6m0 3h6',
+ ladder:'M6 2v20M18 2v20 M6 5h12M6 10h12M6 15h12M6 20h12',
+ desk:'M2 7h20v3H2z M4 10v11 M20 10v11 M14 10v5h6',
+
  door:'M3 21h18 M5 21V3h14v18 M5 3l10 3v15 M12 13v1',
  windows:'M3 3h18v18H3z M12 3v18 M3 10h18 M9 14v2 M15 14v2',
  room:'M3 6.5 12 2l9 4.5v11L12 22l-9-4.5z M3 17.5l9-4.5 9 4.5 M12 2v11 M6 16V9l3-1.5v7',
@@ -28,7 +33,9 @@ function dialog(title,content){
   if(!box.open)box.showModal()
   keys.clear()
 }
-$('#info').onclick=()=>dialog('About this room',`
+$('#info').onclick=()=>model&&dialog('About this room',`
+<p><b>Loft bed</b> · ${fmt(bed.width)} × ${fmt(bed.length)}. The draft leaves ${fmt(bed.clearBelow)} below the beams and ${fmt(H-layout.mattressTop)} above the mattress. The platform reaches the wall except for a ${Math.round((layout.notch[1]-layout.notch[0])*100)} × ${Math.round(layout.start*100)} cm cutout for the windows. Heights and hardware are estimates.</p>
+<p>Click the front ladder to store or reattach it. Click the chair to pull it out or tuck it in. The desk is a ${Math.round(layout.desk.width*100)} × ${Math.round(layout.desk.depth*100)} cm placeholder, ${Math.round(layout.desk.height*100)} cm high.</p>
 <p>The scan gives an estimated length of <b>${fmt(L)}</b>. Width changes from ${fmt(W)} at the window to ${fmt(B)} just past the recess and ${fmt(D)} at the door.</p>
 <p>The side recess runs ${fmt(N)}, is ${fmt(n.depth)} deep and has a ${fmt(n.head)} head.</p>
 <p><b>Window</b> · ${fmt(w.width)} measured between plaster sides. The sill is about ${fmt(w.sill)} high and the reveal is ${fmt(w.depth)} deep.</p>
@@ -67,9 +74,10 @@ const V=(...a)=>new T.Vector3(...a)
 const pointers=new Map()
 let stickX=0,stickY=0
 function reset(){
-  az=.74;el=.54;zoom=1;yaw=Math.PI/2;pitch=-.09
+  az=1.02;el=.48;zoom=1;yaw=Math.PI/2;pitch=-.09
   rig.position.set(0,0,0);rig.rotation.y=0
-  cam.position.set(L-d.width-.26,eyeHeight,D*.49)
+  cam.position.set(L-.46,eyeHeight,D*.235)
+  yaw+=.25
   cam.rotation.set(pitch,yaw,0,'YXZ')
   keys.clear();pointers.clear();release();dirty=true
 }
@@ -86,8 +94,8 @@ function change(m){
   $('#measure').hidden=false
   $('#reset').hidden=m==='plan'
   $('#hint').textContent=m==='plan'?'0.50 m grid  ·  Tap the arc to swing the door':walk?
-    (touch?'Drag to look  ·  Use the pad to move':'W A S D to move  ·  Drag to look  ·  Click a door or window'):
-    (touch?'Drag to orbit  ·  Pinch to zoom':'Drag to orbit  ·  Scroll to zoom  ·  Click a window or the door arc')
+    (touch?'Drag to look  ·  Use the pad to move':'W A S D to move  ·  Drag to look  ·  Click the ladder or chair to move it'):
+    (touch?'Drag to orbit  ·  Pinch to zoom':'Drag to orbit  ·  Scroll to zoom  ·  Click the ladder or chair to move it')
 }
 function resize(){
   if(renderer.xr.isPresenting)return
@@ -98,6 +106,15 @@ function resize(){
 window.addEventListener('resize',resize)
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>change(b.dataset.mode)
 $('#reset').onclick=reset
+function toggle(name){
+  if(name==='FrontLadder')name='stored'
+  if(name==='Chair')name='pulled'
+  if(!['bed','stored','desk','pulled'].includes(name))return toggleOpening(name)
+  state[name]=!state[name]
+  sync(model)
+  dirty=true
+}
+for(const id of ['bed','stored','desk'])$('#'+id).onclick=()=>toggle(id)
 for(const id of ['Door','Windows'])$('#'+id).onclick=()=>toggle(id)
 floorplan.onclick=e=>{if(e.target.dataset.part)toggle(e.target.dataset.part)}
 
@@ -121,9 +138,10 @@ function dim(a,b,value){
 function orbit(){
   const v=V(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el))
   iso.position.copy(center).addScaledVector(v,15);iso.lookAt(center)
-  const scale=Math.min((width-28)/6.36,(height-(height<520?118:190))/5.97)*zoom
+  const compact=height>520&&(width<=1120||height<=690)
+  const scale=Math.min((width-28)/6.36,(height-(height<=520?118:compact?275:190))/5.97)*zoom
   iso.left=-width/scale/2;iso.right=-iso.left
-  iso.top=(height/2-9)/scale;iso.bottom=iso.top-height/scale
+  iso.top=(height/2+(compact?24:-9))/scale;iso.bottom=iso.top-height/scale
   iso.updateProjectionMatrix();iso.updateMatrixWorld()
   const right=v.x>0,front=v.z>0
   const x=right?L+.38:-.42,z=front?W+.37:-.39
@@ -141,7 +159,7 @@ function display(){
   const {right,front}=tabletop?orbit():{}
   for(const part of model.children){
     const name=part.userData.name||part.name
-    let visible=name!=='Swing'||measured
+    let visible=isFurnished(name)?showPart(name):name!=='Swing'||measured
     if(tabletop){
       if(name==='Ceiling')visible=false
       else if(isWindow(name)||['Window wall','Sash','Sill','Reveal'].includes(name))visible=right
@@ -203,7 +221,7 @@ stick.onpointermove=e=>{
 function move(pos,angle,x,z,dt){
   const speed=dt*.94/Math.max(1,Math.hypot(x,z))
   const delta=V(x*speed,0,z*speed).applyAxisAngle(V(0,1,0),angle)
-  return constrain(...avoidDoor(constrain(pos.x+delta.x,pos.z+delta.z)))
+  return constrain(...avoidFurniture(avoidDoor(constrain(pos.x+delta.x,pos.z+delta.z))))
 }
 function walk(dt){
   const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
@@ -263,7 +281,7 @@ $('#vr').onclick=async()=>{
     const session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor']})
     prior=mode;change('walk');vrSession=session;snap=false
     cam.position.set(0,0,0);cam.rotation.set(0,0,0)
-    rig.position.set(L*.68,0,D/2);rig.rotation.y=Math.PI/2
+    rig.position.set(L-.46,0,D*.235);rig.rotation.y=Math.PI/2+.25
     session.addEventListener('select',e=>{
       const hit=aim(model,rig,e.inputSource,e.frame,renderer.xr.getReferenceSpace())
       if(hit)toggle(hit.name)
@@ -313,6 +331,7 @@ async function install(bytes){
     const oldL=L,oldW=W
     configure(cfg)
     installOpenings(next)
+    prepare(next)
     center.set(L/2-.07,H/2-.04,W/2)
     shadow.scale.x*=(L+.2)/(oldL+.2)
     shadow.scale.y*=(W+.18)/(oldW+.18)
