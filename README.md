@@ -19,18 +19,18 @@ In the live viewer, dragging either slider or switching the desk position sends 
 
 ## Loft bed study
 
-The model follows the layout of Anna Bormann’s Variant 4 with a 180 × 200 cm mattress. The platform meets the window wall on both sides of a 109 cm wide, 20 cm deep cutout. The mattress remains rectangular. The fixed steps occupy the side recess. The graphite railing runs along the exposed front edge, with a central opening for the white ladder.
+The model follows the layout of Anna Bormann’s Variant 4 with a 180 × 200 cm mattress. The platform meets the window wall on both sides of a 109 cm wide, 20 cm deep cutout. The mattress remains rectangular. The fixed steps occupy the side recess. The two lowest treads are replaced by a white open-front storage box spanning the full 1.28 m width of the recess and about 38 cm deep × 44 cm high; its top is the new entry landing from the room side at two stair rises, with the remaining run starting one rise higher above it. The graphite railing runs along the exposed front edge, with a central opening for the blue ladder. The corner stair run and its rails are blue too; `loft.ladderColor` in [room.json](room.json) controls the paint colour.
 
 - The loft bed stays visible in every view. **Desk** shows or hides the desk and chair.
 - **Store ladder** places the front ladder upright against the long wall. Click the ladder in either position to switch. In Quest, aim at a rung or upright and press the trigger.
 - Click the sage chair to pull it out by 48 cm or tuck it in. Its seat is 46 cm high. The chair and ladder also move when selected in Plan.
-- The desk sample dimensions are 120 × 80 × 74 cm. It has two positions, both facing the window so the chair looks out: **window**, centred in front of the window with a 5 cm gap from the window wall, and **right**, moved to the right without turning, with its right-hand side flush against the straight right-hand wall. In the right position it sits 24 cm from the window wall so the corner loft post and beam keep about 13 cm of clearance.
+- The desk sample dimensions are 120 × 80 × 74 cm. It has two positions, both facing the window so the chair looks out and both with a 5 cm gap from the window wall: **window**, centred in front of the window, and **right**, moved to the right without turning so its right-hand side sits just to the left of the corner loft beam/post with about 12 cm of clearance.
 - Click **To the right** / **To window**, or click the desk in Model, Plan or Quest, to switch between the two positions. The chair follows without rotating. Revert and Save record the chosen position through `desk.wallGap` and `desk.along` in [room.json](room.json).
 - The GLB starts with the chair tucked and the front ladder attached. The viewer preserves furniture settings across live geometry updates. Edit `loft` and `desk` in [room.json](room.json) or [src/loft.py](src/loft.py) for the next iteration. For the desk, both positions use `desk.wall: "window"`; `desk.wallGap` is the distance from the window wall in metres and `desk.along` is the centre position along the window wall in metres (about 1.26 m for the centred position, 0.60 m for the right-hand position).
 
-The deck has a 19 mm wood sheet over six exposed white joists, with additional beams around the opening and stair return. The mattress sits on 16 slats over three rails. The number, sizes and spacing of these pieces are visual estimates. The height slider measures to the underside of the beams.
+The deck has a 19 mm wood sheet over six exposed white joists, with additional beams around the opening and stair return. The mattress sits on a 2 cm slatted base of 16 slats over three rails. The number, sizes and spacing of these pieces are visual estimates. The height slider measures to the underside of the beams.
 
-The clearance below the platform is adjustable. At 1.90 m, a 10 cm platform, 10 cm mattress base and 18 cm mattress put the top at 2.28 m. The estimated 3.22 m ceiling leaves 94 cm over the mattress. The stairs, rail, supports and hardware are visual approximations. This is a layout study. A builder should confirm the structure, access and guard design before fabrication.
+The clearance below the platform is adjustable. At 1.90 m, a 10 cm platform, 2 cm slatted frame and 20 cm mattress put the top at 2.22 m. The estimated 3.22 m ceiling leaves 100 cm over the mattress. The stairs, rail, supports and hardware are visual approximations. This is a layout study. A builder should confirm the structure, access and guard design before fabrication.
 
 The model leaves about 2.2 cm of clearance at the cutout and 11.2 cm above the bare desktop when the windows swing. Objects on the desk can obstruct them. Check actual window projection, handles, frame, ladder and door swing on site. Small changes to these estimates can change the fit.
 
@@ -40,6 +40,7 @@ The model leaves about 2.2 cm of clearance at the cutout and 11.2 cm above the b
 - Point the right controller and squeeze the trigger. Drag either slider, tap **−** or **+** for 1 cm steps, or use the controls for the ladder, desk, door and windows. **Save both** and **Revert** work like the desktop controls.
 - Both controller models use a fixed −63° pitch relative to the grip. Aiming still follows the headset's tracked pointing ray.
 - Press **B** or **Y** to switch between the mattress viewpoint and the previous floor position. You can also use **Get on bed** and **Back to floor**. This only changes your virtual viewpoint. Stay on the floor in your physical play area.
+- To climb either the attached front ladder or the blue corner stair ladder, stand close to it, aim at it (or hold the controller beside it) and hold either the grip/squeeze button or the trigger. Pull the controller down to pull yourself up and move it up to climb down; your viewpoint follows that ladder's lean/slope so you stay aligned with it as you rise or descend. Holding the second controller's grip or trigger while the first still holds lets you switch hands. If your head is above the mattress when you let go, you step onto the upper mattress position; otherwise you slide smoothly back to the floor. Use the wrist **Store ladder** button to detach the attached front ladder; the trigger on a stored front ladder reattaches it.
 - The left stick moves within the room or along the mattress. The right stick turns in 30° steps. The mattress viewpoint follows bed height changes.
 
 ## Wireless Quest access through Tailgate
@@ -50,7 +51,7 @@ Run `tailgate hosts stop bedroom` to stop sharing and `tailgate hosts start bedr
 
 ## USB workflow on this Mac
 
-From this repository, start the local server with `bun run dev`. Keep that terminal running. Open [localhost:8080](http://localhost:8080) in a browser. The live revision counter appears under the dimensions.
+From this repository, start the local server with `bun run dev`. Keep that terminal running. Open [localhost:8080](http://localhost:8080) in a browser. The viewer applies live model updates automatically.
 
 1. With developer mode enabled on the Quest, connect it via a USB data cable. Approve USB debugging from this Mac in the headset.
 2. In another terminal in this folder, run `bun run quest`. This runs `adb reverse tcp:8080 tcp:8080`. It forwards the headset's loopback port to the Mac. Repeat after reconnecting USB. If needed, use `adb devices` to check the connection.
@@ -70,7 +71,7 @@ In VR aim at a movable part or the floor arc until the green dot appears, then p
 
 ## Desktop and phone
 
-Drag to orbit in Model. Scroll or pinch to zoom. Plan shows the interior footprint, a half-metre grid and the dashed overhead return. The ruler toggles dimensions. Walk uses WASD, arrow keys and drag to look. On a touchscreen use the pad to move. R resets the view. Collision limits apply to virtual movement. Physical headset tracking remains independent.
+Drag to orbit in Model. Scroll or pinch to zoom. Plan shows the interior footprint, a half-metre grid and the dashed overhead return. The ruler toggles dimensions. Walk uses WASD, arrow keys and drag to look. On a touchscreen use the pad to move. R resets the view. Collision limits apply to virtual movement. Physical headset tracking remains independent. The **Room controls** panel collapses with a chevron animation to free the screen on a phone; the choice is remembered, and narrow screens start collapsed.
 
 ## Rebuilding on a new machine
 

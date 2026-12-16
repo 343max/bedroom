@@ -35,7 +35,8 @@ def loft(cfg, mat, box, face, cap, grain):
     # White paint with a fine grain and a separate satin finish on the front rail.
     ash = mat('Painted ash',b['paint'],grain)
     metal = mat('Satin graphite',b['railColor'],metal=.26)
-    enamel = mat('Ladder enamel',b['paint'],metal=.035)
+    enamel = mat('Ladder enamel',b.get('ladderColor','4a86b8'),metal=.035)
+    stair_paint = mat('Stair paint',b.get('ladderColor','4a86b8'),metal=.035)
     feet = mat('Foot pads','39423f')
     linen = mat('Cotton ticking','f9f7ef')
     seam = mat('Bound seam','d3cabb')
@@ -95,13 +96,32 @@ def loft(cfg, mat, box, face, cap, grain):
     steps=b['steps']
     rise=top/(steps+1)
     pitch=(first-last)/(steps-1)
+    # The two lowest treads are replaced by an open-front storage box using
+    # the full width of the recess. Its top is the new entry landing.
+    removed=2
+    box_h=removed*rise
+    box_x0=0.0
+    box_x1=cfg['niche']['length']
+    panel=.018
+    assert 0<=box_x0<box_x1 and abs(box_h+rise-(removed+1)*rise)<1e-9
+    layout['stairBox']=dict(removed=removed,x0=box_x0,x1=box_x1,z0=side,z1=edge,height=box_h,panel=panel)
+    rail0=np.array([first+pitch*.85,.023])
+    rail1=np.array([last-pitch*.76,top-.056])
+    layout['stairSlope']=float((rail1[0]-rail0[0])/(rail1[1]-rail0[1]))
+    rail_start=rail0+(rail1-rail0)*((box_h-rail0[1])/(rail1[1]-rail0[1]))
     for z in [side+.02,edge-.024]:
-        bar('Steps',ash,(first+pitch*.85,.023,z),(last-pitch*.76,top-.056,z),.096,.04)
-    box('Steps',ash,0,last,top-.09,top,side,edge)
+        bar('Steps',stair_paint,(rail_start[0],rail_start[1],z),(rail1[0],rail1[1],z),.096,.04)
+    box('Steps',stair_paint,0,last,top-.09,top,side,edge)
     layout['landing']=last
-    for i in range(steps):
+    for i in range(removed,steps):
         x,y=first-i*pitch,(i+1)*rise
-        box('Steps',ash,x-.069,x+.069,y-.035,y,side+.01,edge-.01,.05)
+        box('Steps',stair_paint,x-.069,x+.069,y-.035,y,side+.01,edge-.01,.05)
+    # Open-front cubby: sides, bottom, top and back; no face at z=side.
+    box('StairBox',ash,box_x0,box_x0+panel,0,box_h,side,edge,.06)
+    box('StairBox',ash,box_x1-panel,box_x1,0,box_h,side,edge,.06)
+    box('StairBox',ash,box_x0+panel,box_x1-panel,0,panel,side,edge,.06)
+    box('StairBox',ash,box_x0,box_x1,box_h-panel,box_h,side,edge,.05)
+    box('StairBox',ash,box_x0+panel,box_x1-panel,panel,box_h-panel,edge-panel,edge,.06)
     # The front rail has a gap for the removable ladder.
     for a,c in [(.028,center-span/2-.055),(center+span/2+.055,end-.025)]:
         x=front-.033

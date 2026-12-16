@@ -10,12 +10,7 @@ button:hover{background:#e8ebe6}button:focus-visible{outline:3px solid #d38b4c}
 button[aria-pressed=true],.primary{background:var(--pine);color:white}
 .primary:hover{background:#245b4e}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
-header,.tools,footer,#stick{position:fixed;z-index:3;display:flex;align-items:center;gap:10px}
-header{left:32px;top:28px;gap:14px}
-h1{font-size:26px;letter-spacing:-.9px;line-height:1.15;margin:0 0 5px}
-#stats{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
-.logo{width:47px;height:47px;background:#dce7df;border-radius:14px;display:grid;place-items:center}
-.logo svg.i{width:28px;height:28px;stroke-width:1.5}
+.tools,footer,#stick{position:fixed;z-index:3;display:flex;align-items:center;gap:10px}
 .tools{right:32px;top:30px}
 .panel{padding:5px;border:1px solid #20352c14;border-radius:16px;background:#fffffff5;box-shadow:0 4px 16px #23291a0b,0 1px 3px #23291a0a;display:flex;align-items:center;gap:3px}
 .square{width:42px;padding:0}
@@ -33,40 +28,46 @@ dialog{background:#fff;border:0;border-radius:22px;padding:28px;max-width:min(44
 dialog::backdrop{background:#16241f57;backdrop-filter:blur(5px)}
 dialog h2{margin:0 0 14px;letter-spacing:-.5px}dialog p{line-height:1.52;color:#4e615a}
 dialog button{width:100%;margin-top:20px}
-.walk header,.walk #hint{background:#ffffffeb;border-radius:14px;padding:10px 14px}
-.walk .logo{display:none}.walk h1{font-size:19px}
+.walk #hint{background:#ffffffeb;border-radius:14px;padding:10px 14px}
 #stick{width:102px;height:102px;border:1px solid #fff9;border-radius:50%;left:25px;bottom:140px;background:#343c3044;justify-content:center;touch-action:none}
 #stick span{background:#fffd;width:43px;height:43px;border-radius:50%;pointer-events:none}
 @media(max-width:680px){
-header{left:14px;top:19px;gap:8px}.logo{display:none}h1{font-size:21px}#stats{font-size:12px}
 .tools{right:13px;top:18px;gap:6px}.primary{padding:0 12px}
 footer{bottom:max(14px,env(safe-area-inset-bottom));gap:9px}
 footer button{padding:0 8px;font-size:13px;gap:5px}footer .square{width:34px}.sep{margin:0 2px}
-#hint{font-size:12px}#full{display:none}
+#hint{display:none}#full{display:none}
 }
 @media(max-width:480px){footer button[data-mode]{flex-direction:column;gap:1px;font-size:11px;width:min(14vw,54px)}.tools .primary svg{display:none}.tools .primary{font-size:13px}}
-@media(max-height:520px){header,.tools{top:10px}footer{bottom:8px}#hint{display:none}#stick{bottom:80px}}
-#live{font-size:12px;color:#367758;margin-top:5px}
-#furniture{position:fixed;left:32px;top:129px;z-index:3;flex-direction:column;align-items:stretch;min-width:218px;padding:8px;gap:4px}
+@media(max-height:520px){.tools{top:10px}footer{bottom:8px}#hint{display:none}#stick{bottom:80px}}
+#furniture{position:fixed;left:32px;top:28px;z-index:3;flex-direction:column;align-items:stretch;min-width:218px;padding:8px;gap:0;overflow:hidden}
 #furniture button{justify-content:flex-start;font-size:14px;min-height:38px;padding:0 12px}
 #furniture button:disabled{opacity:.42;cursor:default}
+#furniture #furnitureToggle{width:100%;min-height:26px;height:26px;padding:0 6px;margin:0 0 2px;justify-content:space-between;font-size:11px;font-weight:650;letter-spacing:.045em;text-transform:uppercase;color:#687a73;border-radius:8px;transition:background .18s,color .18s}
+#furniture #furnitureToggle:hover{background:#edf1ed;color:#19352f}
+#furnitureToggle .chevron{width:16px;height:16px;transition:transform .3s cubic-bezier(.22,.8,.3,1)}
+#furnitureToggle[aria-expanded=true] .chevron{transform:rotate(180deg)}
+#furnitureBody{display:grid;grid-template-rows:1fr;opacity:1;transform:translateY(0);transition:grid-template-rows .32s cubic-bezier(.4,0,.2,1),opacity .24s ease,transform .32s cubic-bezier(.4,0,.2,1)}
+#furniture.collapsed #furnitureBody{grid-template-rows:0fr;opacity:0;transform:translateY(-4px);pointer-events:none}
+#furnitureBodyInner{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:4px}
 #clearance{border-top:1px solid #e1e4dc;padding:11px 8px 4px;margin-top:3px;font-size:12px;color:#62736b;line-height:1.8}
 #clearance b{font-variant-numeric:tabular-nums;color:#25443c;float:right;margin-left:10px}
 @media(max-width:980px),(max-height:520px){
- #furniture{top:102px;left:50%;transform:translateX(-50%);flex-direction:row;align-items:center;padding:4px;width:max-content;max-width:99vw}
+ #furniture{padding:4px;width:max-content;max-width:calc(100vw - 28px)}
+ #furniture #furnitureToggle{min-height:29px;height:29px;padding:0 8px}
+ #furnitureBodyInner{display:grid;grid-template-columns:repeat(3,auto);gap:4px}
  #furniture button{font-size:12px;padding:0 9px;min-height:33px;gap:5px}
  #furniture svg.i{height:16px;width:16px}
 }
 @media(max-width:440px){#furniture button{padding:0 7px}#furniture svg.i{height:14px;width:14px}}
-@media(max-height:520px){#furniture{top:8px}#furniture svg.i{display:none}#furniture button{padding:0 6px}}
-@media(max-width:830px) and (max-height:520px){#furniture{top:72px;left:12px;transform:none;flex-direction:column;min-width:0}}
+@media(max-height:520px){#furniture{top:8px}#furniture svg.i{display:none}#furniture #furnitureToggle svg.i{display:block}#furniture button{padding:0 6px}}
+@media(max-width:830px) and (max-height:520px){#furniture{top:10px;left:12px;transform:none;min-width:0}}
+@media(max-width:680px){#furniture{left:14px;top:19px;transform:none;max-width:calc(100vw - 28px)}}
 #clearance label{display:block;color:#26473e;font-weight:550;font-size:13px}
 #height,#extension{display:block;cursor:pointer;width:100%;margin:1px 0;height:26px;accent-color:var(--pine);touch-action:none}
 #heightActions{display:flex;justify-content:space-between;margin-top:8px;gap:6px}
 #heightActions button{font-size:12px;padding:0 10px;justify-content:center;min-height:32px;border-radius:8px}
 #heightActions button:disabled{opacity:.7}
 @media(max-width:980px),(max-height:520px){
- #furniture{display:grid;grid-template-columns:repeat(3,auto)}
  #clearance{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.24fr;gap:0 10px;padding:4px 8px 0;margin-top:0}
  #clearance label,#clearance .above,#clearance .swing{font-size:12px;white-space:nowrap}#clearance b{margin-left:5px}
  #clearance .above{grid-column:2;grid-row:1}
@@ -76,17 +77,20 @@ footer button{padding:0 8px;font-size:13px;gap:5px}footer .square{width:34px}.se
  #heightActions button{flex:1}
 }
 @media(max-height:520px){
- #furniture{left:10px;top:76px;transform:none;display:flex;flex-direction:column;align-items:stretch;min-width:0;width:157px;max-height:calc(100vh - 84px);overflow:auto}
+ #furniture{left:12px;top:10px;transform:none;align-items:stretch;min-width:0;width:157px;max-width:157px;max-height:calc(100vh - 20px);overflow:auto}
+ #furnitureBodyInner{display:flex;flex-direction:column;gap:4px}
  #clearance{display:block;padding:4px}#clearance label,#clearance .above,#clearance .swing{font-size:11px}
  #heightActions button{font-size:10px;padding:0 4px;min-height:27px}
 }
+@media(prefers-reduced-motion:reduce){#furnitureBody,#furnitureToggle .chevron{transition:none}}
 </style></head>
 <body>
 <canvas id="canvas" aria-label="Interactive bedroom"></canvas><svg id="labels"></svg><svg id="plan" hidden></svg>
 <div id="status">Opening the model…</div>
-<header><div class="logo" data-icon="room"></div><div><h1>Bedroom</h1><div id="stats"></div><div id="live" hidden></div></div></header>
-<div class="tools"><button id="info" class="panel square" data-icon="info" aria-label="Model information" title="Model information"></button><button id="full" class="panel square" data-icon="full" aria-label="Full screen" title="Full screen"></button><button class="primary" data-icon="vr" id="vr">Enter VR</button></div>
+<div class="tools"><button id="full" class="panel square" data-icon="full" aria-label="Full screen" title="Full screen"></button><button class="primary" data-icon="vr" id="vr" hidden>Enter VR</button></div>
 <div class="panel" id="furniture">
+<button id="furnitureToggle" type="button" aria-expanded="true" aria-controls="furnitureBody" aria-label="Hide room controls" title="Hide room controls"><span>Room controls</span><svg class="i chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+<div id="furnitureBody" aria-hidden="false"><div id="furnitureBodyInner">
 <button id="stored" data-icon="ladder" aria-pressed="false"><span id="ladderAction">Store ladder</span></button>
 <button id="desk" data-icon="desk" aria-pressed="true" title="Example desk, 120 × 80 cm">Desk</button>
 <button id="deskWall" data-icon="desk" title="Move desk to the right against the wall"><span id="deskWallAction">To the right</span></button>
@@ -99,6 +103,7 @@ footer button{padding:0 8px;font-size:13px;gap:5px}footer .square{width:34px}.se
 <div class="swing" title="Estimated distance from the platform edge to the door swing">To door swing <b id="doorGap">—</b></div>
 <div id="heightActions" hidden><button id="restoreHeight" title="Restore saved height and width">Revert</button><button id="saveHeight" class="primary" hidden>Save both</button></div>
 </div>
+</div></div>
 </div>
 <div id="stick" hidden><span></span></div>
 <footer><div class="panel">

@@ -118,20 +118,29 @@ export function wristControls(rig,toggle){
     mattressX=layout.mattressOrigin[0]
     rig.position.y=layout.mattressTop+Math.min(.5,H-layout.mattressTop-.15)-eyeAtJump
   }
+  function goToBed(){
+    if(onBed)return
+    const head=rig.localToWorld(localHead.clone())
+    returnSpot={x:head.x,z:head.z,yaw:rig.rotation.y}
+    eyeAtJump=localHead.y
+    const [x,z]=layout.mattressOrigin
+    mattressX=x
+    positionEye(x+.33*bed.width,z+.5*bed.length,-Math.PI/2-heading)
+    onBed=true;elevation()
+  }
   function travel(){
     if(onBed){
       onBed=false
       positionEye(returnSpot.x,returnSpot.z,returnSpot.yaw)
-    }else{
-      const head=rig.localToWorld(localHead.clone())
-      returnSpot={x:head.x,z:head.z,yaw:rig.rotation.y}
-      eyeAtJump=localHead.y
-      const [x,z]=layout.mattressOrigin
-      mattressX=x
-      positionEye(x+.33*bed.width,z+.5*bed.length,-Math.PI/2-heading)
-      onBed=true;elevation()
-    }
+    }else goToBed()
     expanded=false;drag=null;orientMount=true
+  }
+  function enterBed(){
+    if(onBed)return
+    goToBed();expanded=false;drag=null;orientMount=true
+  }
+  function upperRigY(){
+    return layout.mattressTop+Math.min(.5,H-layout.mattressTop-.15)-localHead.y
   }
   function activate(key,x){
     if(key==='expand'||key==='close'){expanded=!expanded;orientMount=true}
@@ -247,5 +256,5 @@ export function wristControls(rig,toggle){
     session.addEventListener('end',()=>{group.visible=false;onBed=false;drag=null},{once:true})
     return e=>select(e,false)
   }
-  return {start,frameUpdate,get onBed(){return onBed}}
+  return {start,frameUpdate,enterBed,upperRigY,get onBed(){return onBed}}
 }

@@ -154,6 +154,27 @@ for(let extra=layout.minExtension;extra<=layout.maxExtension;extra++){
 console.log('Platform extensions checked (cm)',layout.minExtension,layout.maxExtension,'with fixed mattress inset',b.frontInset)
 assert(windowGap>0,'Check platform position against sash travel')
 assert(limits(verts('Steps'),0)[1]<N,'Steps cross the end of the niche')
+const sb=layout.stairBox,stairBox=verts('StairBox')
+assert(sb&&sb.removed===2,'Stair box metadata missing')
+const [sbx0,sbx1]=limits(stairBox,0),[sby0,sby1]=limits(stairBox,1),[sbz0,sbz1]=limits(stairBox,2)
+near(sbx0,sb.x0);near(sbx1,sb.x1);near(sbz0,sb.z0);near(sbz1,sb.z1)
+near(sby0,0);near(sby1,sb.height)
+const stairRise=(cfg.loft.clearBelow+cfg.loft.platformThickness)/(cfg.loft.steps+1)
+near(sb.height,2*stairRise)
+near(sb.x0,0);near(sb.x1,cfg.niche.length)
+assert(sb.height<3*stairRise-.035-.01,'Stair box must sit below the remaining lowest tread')
+assert(limits(verts('Steps'),1)[0]>sb.height-.08,'Lowest stair treads were not removed')
+{
+  const mesh=gltf.meshes.find(m=>m.name==='StairBox')
+  const prim=mesh.primitives.find(p=>gltf.materials[p.material].name==='Painted ash')
+  const a=gltf.accessors[prim.indices],v=gltf.bufferViews[a.bufferView]
+  const geometry=new BufferGeometry()
+  geometry.setAttribute('position',new BufferAttribute(positions('StairBox','Painted ash'),3))
+  geometry.setIndex(new BufferAttribute(new Uint32Array(data.buffer,28+jsonLength+v.byteOffset,a.count),1))
+  const hit=new Raycaster(new Vector3((sb.x0+sb.x1)/2,sb.height/2,sb.z0-.1),new Vector3(0,0,1)).intersectObject(new Mesh(geometry))[0]
+  assert(hit&&hit.distance>sb.z1-sb.z0-.03,'Stair box front should be open')
+}
+console.log('Open-front stair storage box, removed lowest treads and new entry height passed.',(sb.height*100).toFixed(1),'cm')
 assert(limits(verts('FrontLadder'),1)[1]<H)
 assert(b.ladder.wallX+b.ladder.width/2<L-.02&&b.ladder.wallX-b.ladder.width/2>layout.front)
 assert(.057+.052<cfg.door.offset-.02,'Wall storage too close to door')

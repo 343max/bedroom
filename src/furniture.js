@@ -3,7 +3,7 @@ import {clamp,H,W,w} from './geometry.js'
 
 export const state={stored:false,desk:true,pulled:false}
 export let bed,layout
-const loftParts=new Set(['FrontLadder','Loft','Surround','Mattress','Steps','Rails','Shade'])
+const loftParts=new Set(['FrontLadder','Loft','Surround','Mattress','Steps','StairBox','Rails','Shade'])
 let desk,active,deskBase,savedDesk
 const deskParts=new Set(['Desk','Chair','ChairShadow'])
 export const isFurnished=name=>loftParts.has(name)||deskParts.has(name)
@@ -27,7 +27,7 @@ export function deskState(){
 export function deskPresets(){
   return {
     window:{wall:'window',gap:5,along:Math.round((w.offset+w.width/2)*100+1e-6)},
-    right:{wall:'window',gap:24,along:Math.round(layout.desk.width/2*100+1e-6)}
+    right:{wall:'window',gap:5,along:Math.ceil((.115+.12+layout.desk.width/2)*100-1e-9)}
   }
 }
 export function deskAtRight(){
@@ -194,8 +194,14 @@ export function planBed({u,to,pt,rect,label,font}){
       ${label(midX,midZ+1.65*size/u,Math.round(width*100)+' × '+Math.round(length*100)+' cm',0,size,'#766957')}`
     result+=`<path d="M${pt(0,near)} H${to([start,near])[0]} V${to([start,far])[1]} H${to([0,far])[0]}" fill="none" stroke="#975827" stroke-width="2"/>`
     for(const [x,z] of posts)result+=rect(x,z,.09,.09,'#82958e')
+    const stairBox=layout.stairBox,removed=stairBox?.removed||0
+    if(stairBox){
+      const {x0,x1,z0,z1,panel}=stairBox
+      result+=rect(x0,z0,x1-x0,z1-z0,'#d7e3df')
+      result+=`<path d="M${pt(x0+panel,z0)} H${pt(x1-panel,z0)}" stroke="#4f6f66" stroke-width="2"/>`
+    }
     result+=rect(0,side,landing,W-side-.023,'#dee5e1')
-    for(let i=0;i<steps;i++){
+    for(let i=removed;i<steps;i++){
       const left=landing+i*(back-landing)/steps
       result+=rect(left,side+.01,(back-landing)/steps-.011,W-side-.034,'#b2c2bd')
     }

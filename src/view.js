@@ -2,7 +2,7 @@ import {wristControls} from './wrist.js'
 import {bindHeight,updateHeight,heightError} from './height.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {configure,L,W,H,D,N,B,n,w,d,area,clamp,constrain,eyeHeight} from './geometry.js'
+import {configure,L,W,H,D,N,B,n,w,d,clamp,constrain,eyeHeight} from './geometry.js'
 import {installOpenings,toggle as toggleOpening,angle,animate,aim,pointer,avoidDoor,isWindow} from './openings.js'
 import {state,prepare,sync,avoidFurniture,isFurnished,showPart,bed,layout,deskState} from './furniture.js'
 import {plan} from './plan.js'
@@ -26,8 +26,21 @@ const icons={
  vr:'M6 5h12q3 0 3.5 4l.5 7q0 3-3 3h-2l-4-3h-2l-4 3H5q-3 0-3-3l.5-7Q3 5 6 5Z M6 12a1.6 1.6 0 1 1 3.2 0A1.6 1.6 0 1 1 6 12 M15 12a1.6 1.6 0 1 1 3.2 0A1.6 1.6 0 1 1 15 12'
 }
 for(const el of document.querySelectorAll('[data-icon]'))el.insertAdjacentHTML('afterbegin',`<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[el.dataset.icon]}"/></svg>`)
+const furniturePanel=$('#furniture'),furnitureToggle=$('#furnitureToggle'),furnitureBody=$('#furnitureBody')
+function setPanelCollapsed(collapsed,persist=true){
+  furniturePanel.classList.toggle('collapsed',collapsed)
+  furnitureToggle.setAttribute('aria-expanded',String(!collapsed))
+  const label=collapsed?'Show room controls':'Hide room controls'
+  furnitureToggle.title=label;furnitureToggle.setAttribute('aria-label',label)
+  furnitureBody.toggleAttribute('inert',collapsed)
+  furnitureBody.setAttribute('aria-hidden',String(collapsed))
+  if(persist)try{localStorage.setItem('bedroom-furniture-collapsed',collapsed?'1':'0')}catch{}
+}
+let storedPanel=null
+try{storedPanel=localStorage.getItem('bedroom-furniture-collapsed')}catch{}
+setPanelCollapsed(storedPanel!=null?storedPanel==='1':matchMedia('(max-width:680px)').matches,false)
+furnitureToggle.onclick=()=>setPanelCollapsed(!furniturePanel.classList.contains('collapsed'))
 const fmt=x=>x.toFixed(2)+' m'
-$('#stats').textContent=area.toFixed(2)+' m²  ·  '+fmt(H)+' ceiling'
 function dialog(title,content){
   const box=$('#dialog')
   box.querySelector('h2').textContent=title
@@ -35,14 +48,6 @@ function dialog(title,content){
   if(!box.open)box.showModal()
   keys.clear()
 }
-$('#info').onclick=()=>model&&dialog('About this room',`
-<p><b>Loft bed</b> · ${fmt(bed.width)} × ${fmt(bed.length)}. The draft leaves ${fmt(bed.clearBelow)} below the beams and ${fmt(H-layout.mattressTop)} above the mattress. The platform reaches the wall except for a ${Math.round((layout.notch[1]-layout.notch[0])*100)} × ${Math.round(layout.start*100)} cm cutout for the windows. Heights and hardware are estimates.</p>
-<p>Click the front ladder to store or reattach it. Click the chair to pull it out or tuck it in. The desk is a ${Math.round(layout.desk.width*100)} × ${Math.round(layout.desk.depth*100)} cm placeholder, ${Math.round(layout.desk.height*100)} cm high. Use <b>To the right</b> / <b>To window</b> or click the desk to switch between its two positions: in front of the window and moved to the right against the wall, still facing the window.</p>
-<p>The scan gives an estimated length of <b>${fmt(L)}</b>. Width changes from ${fmt(W)} at the window to ${fmt(B)} just past the recess and ${fmt(D)} at the door.</p>
-<p>The side recess runs ${fmt(N)}, is ${fmt(n.depth)} deep and has a ${fmt(n.head)} head.</p>
-<p><b>Window</b> · ${fmt(w.width)} measured between plaster sides. The sill is about ${fmt(w.sill)} high and the reveal is ${fmt(w.depth)} deep.</p>
-<p><b>Door leaf</b> · approximately ${fmt(d.width)} × ${fmt(d.height)}.</p>
-<p>Only the window width has been checked by hand. Verify other dimensions on site before ordering materials.</p>`)
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 if(!document.fullscreenEnabled)$('#full').hidden=true
 const canvas=$('#canvas'),labels=$('#labels'),floorplan=$('#plan'),stick=$('#stick')
@@ -244,10 +249,92 @@ const dots=[0,1].map(()=>{
   dot.visible=false;scene.add(dot);return dot
 })
 let wrist
+const climb={hands:new Map(),slide:null,x0:0,dxdy:0}
+const buttonDown=(source,i)=>{
+  const b=source.gamepad?.buttons?.[i]
+  return !!b&&(b.pressed||b.value>.5)
+}
+const gripping=source=>buttonDown(source,1)||buttonDown(source,0)
+const handPose=(source,frame,ref)=>{
+  const space=source.gripSpace||source.targetRaySpace
+  return space&&frame.getPose(space,ref)
+}
+const handY=(source,frame,ref)=>{
+  const pose=handPose(source,frame,ref)
+  return pose?pose.transform.position.y:null
+}
+function updateClimb(frame,ref,panelPointer,head,headY,dt){
+  if(wrist.onBed){climb.hands.clear();climb.slide=null}
+  if(!wrist.onBed&&!climb.hands.size&&!climb.slide){
+    const ladder=!state.stored&&model?.getObjectByName('FrontLadder')
+    const ladderBox=ladder?new T.Box3().setFromObject(ladder).expandByScalar(.28):null
+    const steps=model?.getObjectByName('Steps'),cubby=model?.getObjectByName('StairBox')
+    const stairBox=steps&&cubby?new T.Box3().setFromObject(steps).union(new T.Box3().setFromObject(cubby)).expandByScalar(.28):null
+    for(const source of frame.session.inputSources){
+      if(source===panelPointer||source.hand||!gripping(source))continue
+      const hit=aim(model,rig,source,frame,ref)
+      const near=hit&&Math.hypot(head.x-hit.point.x,head.z-hit.point.z)<=1.6
+      let kind=null
+      if(near&&hit.name==='FrontLadder'&&!state.stored)kind='front'
+      else if(near&&(hit.name==='Steps'||hit.name==='StairBox'))kind='stairs'
+      if(!kind){
+        const pose=handPose(source,frame,ref),world=pose&&rig.localToWorld(V().copy(pose.transform.position))
+        if(world&&ladderBox&&ladderBox.containsPoint(world))kind='front'
+        else if(world&&stairBox&&stairBox.containsPoint(world))kind='stairs'
+      }
+      if(!kind)continue
+      const y=handY(source,frame,ref)
+      if(y!=null){
+        climb.hands.set(source.handedness||source,y)
+        climb.dxdy=kind==='stairs'?(layout.stairSlope??0):-Math.tan(layout.tilt||0)
+        climb.x0=rig.position.x-rig.position.y*climb.dxdy
+        break
+      }
+    }
+  }
+  if(!wrist.onBed&&climb.hands.size){
+    const active=new Map(),maxY=Math.max(.01,wrist.upperRigY())
+    for(const source of frame.session.inputSources){
+      const key=source.handedness||source
+      if(source.hand||!climb.hands.has(key))continue
+      if(!gripping(source))continue
+      const last=climb.hands.get(key),y=handY(source,frame,ref)??last
+      rig.position.y=clamp(rig.position.y-(y-last),0,maxY)
+      rig.position.x=climb.x0+rig.position.y*climb.dxdy
+      active.set(key,y)
+    }
+    if(active.size){
+      // A second controller can take over while the first still holds the ladder.
+      for(const source of frame.session.inputSources){
+        const key=source.handedness||source
+        if(source===panelPointer||source.hand||active.has(key)||!gripping(source))continue
+        const y=handY(source,frame,ref)
+        if(y!=null)active.set(key,y)
+      }
+      climb.hands.clear()
+      for(const [key,y] of active)climb.hands.set(key,y)
+    }else{
+      climb.hands.clear()
+      if(rig.position.y+headY>=layout.mattressTop){
+        wrist.enterBed()
+      }else{
+        climb.slide={from:rig.position.y,t:0,duration:.35+rig.position.y*.35}
+      }
+    }
+  }
+  if(!wrist.onBed&&climb.slide){
+    climb.slide.t+=dt
+    const p=clamp(climb.slide.t/climb.slide.duration,0,1)
+    rig.position.y=climb.slide.from*(1-p*p*(3-2*p))
+    rig.position.x=climb.x0+rig.position.y*climb.dxdy
+    if(p>=1){rig.position.y=0;rig.position.x=climb.x0;climb.slide=null}
+  }
+}
 function immersive(frame,dt){
-  const pose=frame.getViewerPose(renderer.xr.getReferenceSpace())
+  const ref=renderer.xr.getReferenceSpace()
+  const pose=frame.getViewerPose(ref)
   if(!pose)return
-  const panelPointer=wrist.frameUpdate(frame,renderer.xr.getReferenceSpace(),pose)
+  const panelPointer=wrist.frameUpdate(frame,ref,pose)
   let x=0,z=0,turn=0
   const axis=v=>Math.abs(v)>.19?v:0
   for(const source of frame.session.inputSources){
@@ -258,13 +345,15 @@ function immersive(frame,dt){
   }
   const local=V().copy(pose.transform.position)
   const head=rig.localToWorld(local.clone())
+  updateClimb(frame,ref,panelPointer,head,local.y,dt)
   if(Math.abs(turn)>.62&&!snap){
     rig.rotation.y-=Math.sign(turn)*Math.PI/6
-    rig.position.add(head.clone().sub(rig.localToWorld(local.clone())))
+    const shift=head.clone().sub(rig.localToWorld(local.clone()))
+    rig.position.x+=shift.x;rig.position.z+=shift.z
     snap=true
   }
   if(Math.abs(turn)<.32)snap=false
-  if(x||z){
+  if((x||z)&&!climb.hands.size&&!climb.slide){
     const f=V(0,0,-1).applyQuaternion(new T.Quaternion().copy(pose.transform.orientation))
     const yaw=rig.rotation.y+Math.atan2(-f.x,-f.z)
     let a,b
@@ -286,7 +375,11 @@ function immersive(frame,dt){
   dirty=true
 }
 function help(reason){
- dialog('Open on Meta Quest',`<p>${reason}</p><p>Serve the viewer from a secure address and open it in Quest Browser. For USB setup, see the README in the bedroom folder.</p><p>Choose <b>Enter VR</b>. Press X or A for the wrist controls. B or Y switches between bed and floor. Use the left thumbstick to move and the right to turn 30°. Aim at the door, its arc or a window and press the trigger to open or close it.</p><p>Stay inside your headset boundary. The virtual walls do not track real obstacles.</p>`)
+ dialog('Open on Meta Quest',`<p>${reason}</p><p>Serve the viewer from a secure address and open it in Quest Browser. For USB setup, see the README in the bedroom folder.</p><p>Choose <b>Enter VR</b>. Press X or A for the wrist controls. B or Y switches between bed and floor. Use the left thumbstick to move and the right to turn 30°. Aim at the door, its arc or a window and press the trigger to open or close it. Hold the grip or trigger while aiming at either the attached front ladder or the corner stair ladder (or with the controller beside it) to climb: pull the controller down to rise along that ladder's angle. Let go with your head above the mattress to step onto the bed; otherwise you slide back down.</p><p>Stay inside your headset boundary. The virtual walls do not track real obstacles.</p>`)
+}
+const vrButton=$('#vr')
+if(isSecureContext&&navigator.xr){
+  navigator.xr.isSessionSupported('immersive-vr').then(supported=>{vrButton.hidden=!supported}).catch(()=>{})
 }
 $('#vr').onclick=async()=>{
   if(!model)return
@@ -300,11 +393,13 @@ $('#vr').onclick=async()=>{
     const panelSelected=wrist.start(session,()=>renderer.xr.getReferenceSpace())
     session.addEventListener('select',e=>{
       if(panelSelected(e))return
+      if(climb.hands.size||climb.slide)return
       const hit=aim(model,rig,e.inputSource,e.frame,renderer.xr.getReferenceSpace())
-      if(hit)toggle(hit.name)
+      if(hit&&!(hit.name==='FrontLadder'&&!state.stored))toggle(hit.name)
     })
     session.addEventListener('end',()=>{
       for(const dot of dots)dot.visible=false
+      climb.hands.clear();climb.slide=null
       vrSession=null
       requestAnimationFrame(()=>{resize();change(prior)})
     },{once:true})
@@ -333,10 +428,7 @@ function dispose(part){
   for(const mat of materials){if(mat.map)textures.add(mat.map);mat.dispose()}
   for(const tex of textures){tex.source.data?.close?.();tex.dispose()}
 }
-function live(message){
-  $('#live').hidden=false
-  $('#live').textContent=message
-}
+function live(){}
 async function install(bytes){
   const id=++generation
   try{
@@ -353,8 +445,7 @@ async function install(bytes){
     shadow.scale.x*=(L+.2)/(oldL+.2)
     shadow.scale.y*=(W+.18)/(oldW+.18)
     shadow.position.set(L/2,-.102,W/2+.03)
-    $('#stats').textContent=area.toFixed(2)+' m²  ·  '+fmt(H)+' ceiling'
-    scene.add(next);model=next
+        scene.add(next);model=next
     bindHeight(next,()=>{dirty=true},MODEL?null:(action,cm,extension)=>sendState(action,cm,extension))
     bindDesk(()=>{dirty=true},MODEL?null:()=>sendState('preview',$('#height').valueAsNumber,$('#extension').valueAsNumber))
     if(pendingPreview){
