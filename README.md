@@ -6,6 +6,12 @@ An editable reconstruction of the bedroom with a white loft bed, removable ladde
 - Import [Bedroom.glb](Bedroom.glb) in a 3D editor. One unit equals one metre. Y points up. X runs from the window wall to the door and Z from the straight long wall towards the recess.
 - Edit [room.json](room.json) for dimensions in metres and the six-digit wall paint colour. The geometry generator is [src/model.py](src/model.py).
 
+## Bed height
+
+Drag **Below bed** in the loft controls or use the arrow keys to change the floor-to-beam clearance from 170 to 225 cm in 1 cm steps. **Above mattress** shows the remaining space. This is a preview range for comparing layouts.
+
+In the live viewer, dragging sends the preview to other connected viewers, including an active Quest session. Use **Revert** to return to the last saved value. **Save height** updates `loft.clearBelow` in `room.json` and regenerates the GLB with the new ladder geometry. Run `bun run build` to refresh the offline snapshot. Offline changes are previews only.
+
 ## Loft bed study
 
 The model follows the layout of Anna Bormann’s Variant 4 with a 180 × 200 cm mattress. The platform meets the window wall on both sides of a 109 cm wide, 20 cm deep cutout. The mattress remains rectangular. The fixed steps occupy the side recess. The graphite railing runs along the exposed front edge, with a central opening for the white ladder.

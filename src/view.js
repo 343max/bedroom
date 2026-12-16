@@ -1,3 +1,4 @@
+import {bindHeight,updateHeight,heightError} from './height.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {configure,L,W,H,D,N,B,n,w,d,area,clamp,constrain,eyeHeight} from './geometry.js'
@@ -138,10 +139,10 @@ function dim(a,b,value){
 function orbit(){
   const v=V(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el))
   iso.position.copy(center).addScaledVector(v,15);iso.lookAt(center)
-  const compact=height>520&&(width<=1120||height<=690)
-  const scale=Math.min((width-28)/6.36,(height-(height<=520?118:compact?275:190))/5.97)*zoom
+  const compact=height>520&&width<=980
+  const scale=Math.min((width-28)/6.36,(height-(height<=520?118:compact?365:190))/5.97)*zoom
   iso.left=-width/scale/2;iso.right=-iso.left
-  iso.top=(height/2+(compact?24:-9))/scale;iso.bottom=iso.top-height/scale
+  iso.top=(height/2+(compact?69:-9))/scale;iso.bottom=iso.top-height/scale
   iso.updateProjectionMatrix();iso.updateMatrixWorld()
   const right=v.x>0,front=v.z>0
   const x=right?L+.38:-.42,z=front?W+.37:-.39
@@ -204,7 +205,7 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
 canvas.onwheel=e=>{if(mode==='model'){zoom=clamp(zoom*Math.exp(-e.deltaY*.0012),.55,2.7);dirty=true}}
 window.onkeydown=e=>{
-  if($('#dialog').open||vrSession)return
+  if($('#dialog').open||vrSession||e.target.type==='range')return
   keys.add(e.code);if(e.code==='KeyR')reset()
 }
 window.onkeyup=e=>keys.delete(e.code)
@@ -338,6 +339,8 @@ async function install(bytes){
     shadow.position.set(L/2,-.102,W/2+.03)
     $('#stats').textContent=area.toFixed(2)+' m²  ·  '+fmt(H)+' ceiling'
     scene.add(next);model=next
+    bindHeight(next,()=>{dirty=true},MODEL?null:sendHeight)
+    if(pendingHeight!=null)updateHeight(pendingHeight)
     if(previous){
       scene.remove(previous);dispose(previous)
       if(!vrSession&&mode==='walk'){
@@ -352,11 +355,25 @@ async function install(bytes){
     if(!MODEL)live('● Live · revision '+id)
   }catch(e){console.error(e);if(!model)$('#status').textContent='Could not load the bedroom.';else live('Update failed')}
 }
+let socket,pendingHeight=null
+function sendHeight(action,cm){
+  if(socket?.readyState!==WebSocket.OPEN)return false
+  socket.send(JSON.stringify({action,cm}))
+  return true
+}
 function connect(){
-  const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live')
+  socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live')
   socket.binaryType='arraybuffer'
-  socket.onmessage=({data})=>typeof data==='string'?live('Build failed · check terminal'):install(data)
-  socket.onclose=()=>{live('Reconnecting…');setTimeout(connect,1400)}
+  socket.onmessage=({data})=>{
+    if(typeof data!=='string'){pendingHeight=null;install(data);return}
+    if(data==='error'){heightError();live('Update failed · check terminal');return}
+    const msg=JSON.parse(data)
+    if(msg.action==='preview'){
+      pendingHeight=msg.cm
+      updateHeight(msg.cm)
+    }
+  }
+  socket.onclose=()=>{heightError();live('Reconnecting…');setTimeout(connect,1400)}
 }
 if(MODEL)install(Uint8Array.from(atob(MODEL),s=>s.charCodeAt(0)).buffer)
 else connect()
