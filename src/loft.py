@@ -9,9 +9,10 @@ def loft(cfg, mat, box, face, cap, grain):
     top = clear + depth
     base = top + b['frameHeight']
     high = base + b['mattressHeight']
-    x0,z0 = b['mattressOrigin']
-    x1,z1 = x0+b['width'], z0+b['length']
-    front = x1+.13+b["extensionCm"]/100
+    front = b['basePlatformWidth']+b['extensionCm']/100
+    x1 = front-b['frontInset']
+    x0,z0 = x1-b['width'], b['mattressSideOffset']
+    z1 = z0+b['length']
     end = cfg['widthAtWindow']-cfg['niche']['depth']-.015
     side = z1+.045
     # Only the casements interrupt the wall-to-wall edge. The handles sweep
@@ -29,7 +30,7 @@ def loft(cfg, mat, box, face, cap, grain):
     foot = front+.04+run
     assert high<cfg['height'] and 0<start<x1<front<cfg['length']
     assert 0<z0<z1<side<end and center-span/2>0 and center+span/2<end
-    layout = dict(front=front,end=end,start=start,side=side,back=back,foot=foot,top=top,
+    layout = dict(front=front,mattressOrigin=[x0,z0],end=end,start=start,side=side,back=back,foot=foot,top=top,
                   mattressTop=high,tilt=tilt,posts=[],notch=[near,far])
     # White paint with a fine grain and a separate satin finish on the front rail.
     ash = mat('Painted ash',b['paint'],grain)
@@ -53,8 +54,8 @@ def loft(cfg, mat, box, face, cap, grain):
         box('Loft',recess,xa+.003,xb-.003,top-.022,top-.019,za+.003,zb-.003)
         box('Loft',ash,xa,xb,top-.019,top,za,zb,.13)
     # A separate 10 cm mattress surround, as shown on the movable base.
-    box('Loft',recess,x0+.01,x1-.01,top,top+.009,z0+.01,z1-.01)
-    box('Loft',ash,x0-.008,x1+.008,top+.009,base,z0-.008,z1+.008,.08)
+    box('Surround',recess,x0+.01,x1-.01,top,top+.009,z0+.01,z1-.01)
+    box('Surround',ash,x0-.008,x1+.008,top+.009,base,z0-.008,z1+.008,.08)
 
     def bar(name,m,a,b,width,thick=None):
         # A rectangular extrusion along a sloping axis in the XY plane.

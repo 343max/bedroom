@@ -11,7 +11,8 @@
   },
   "loft": {
     "paint": "f5f6f5", "railColor": "58636a",
-    "width": 1.80, "length": 2.00, "mattressOrigin": [0.212, 0.035],
+    "width": 1.80, "length": 2.00, "mattressSideOffset": 0.035,
+    "basePlatformWidth": 2.142, "frontInset": 0.07,
     "windowCutout": { "depth": 0.20, "sideAllowance": 0.03 },
     "extensionCm": 0, "clearBelow": 1.90, "platformThickness": 0.10,
     "frameHeight": 0.10, "mattressHeight": 0.18,

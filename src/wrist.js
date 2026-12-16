@@ -37,7 +37,7 @@ export function wristControls(rig,toggle){
   laser.frustumCulled=false;laser.renderOrder=502;group.add(laser)
   const ray=new T.Raycaster()
   let expanded=false,buttons=[],hover='',last='',drag=null,anchor,previous=new Set()
-  let onBed=false,returnSpot,eyeAtJump,localHead=V(),heading=0
+  let onBed=false,returnSpot,eyeAtJump,mattressX,localHead=V(),heading=0
   const slider=$('height'),extension=$('extension')
   const inside=(x,y)=>buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)?.key
   function draw(){
@@ -93,11 +93,11 @@ export function wristControls(rig,toggle){
       button('restore','Revert',28,361,204,76,false,changed)
       if(!$('saveHeight').hidden)button('save',$('saveHeight').textContent,244,361,254,76,false,changed&&!$('saveHeight').disabled)
       button('travel',onBed?'Back to floor':'Get on bed',510,361,362,76,true)
-      button('stored',$('ladderAction').textContent,28,458,410,84,false,!$('stored').disabled)
+      button('stored',$('ladderAction').textContent,28,458,410,84)
       button('desk',state.desk?'Hide desk':'Show desk',455,458,417,84)
       button('Door',$('Door').title,28,558,410,84)
       button('Windows',$('Windows').title,455,558,417,84)
-      label($('stored').disabled?'Ladder stored to clear the door':'B / Y   •   '+(onBed?'Back to floor':'Get on bed'),450,692,30,'#49685f','center')
+      label('B / Y   •   '+(onBed?'Back to floor':'Get on bed'),450,692,30,'#49685f','center')
     }
     map.needsUpdate=true
   }
@@ -113,7 +113,10 @@ export function wristControls(rig,toggle){
     rig.position.set(x-offset.x,0,z-offset.z)
   }
   function elevation(){
-    if(onBed)rig.position.y=layout.mattressTop+Math.min(.5,H-layout.mattressTop-.15)-eyeAtJump
+    if(!onBed)return
+    rig.position.x+=layout.mattressOrigin[0]-mattressX
+    mattressX=layout.mattressOrigin[0]
+    rig.position.y=layout.mattressTop+Math.min(.5,H-layout.mattressTop-.15)-eyeAtJump
   }
   function travel(){
     if(onBed){
@@ -123,7 +126,8 @@ export function wristControls(rig,toggle){
       const head=rig.localToWorld(localHead.clone())
       returnSpot={x:head.x,z:head.z,yaw:rig.rotation.y}
       eyeAtJump=localHead.y
-      const [x,z]=bed.mattressOrigin
+      const [x,z]=layout.mattressOrigin
+      mattressX=x
       positionEye(x+.33*bed.width,z+.5*bed.length,-Math.PI/2-heading)
       onBed=true;elevation()
     }

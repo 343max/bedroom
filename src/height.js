@@ -6,7 +6,7 @@ const extension=document.querySelector('#extension')
 const restore=document.querySelector('#restoreHeight')
 const save=document.querySelector('#saveHeight')
 const actions=document.querySelector('#heightActions')
-let savedExtension,front,posts,foot
+let savedExtension,front,posts,foot,mattressX
 let model,original,redraw,send,loft,stairs,ladder
 
 // Preview from the same reference positions on every input. Only stretch
@@ -16,6 +16,7 @@ export function bindHeight(scene,invalidate,broadcast){
   redraw=invalidate
   send=broadcast
   savedExtension=bed.extensionCm
+  mattressX=layout.mattressOrigin[0]
   front=layout.front
   foot=layout.foot
   posts=layout.posts.map(([x])=>x)
@@ -46,6 +47,7 @@ export function updateHeight(cm,extra=savedExtension){
   const shift=(extra-savedExtension)/100
   bed.extensionCm=extra
   layout.front=front+shift
+  layout.mattressOrigin[0]=mattressX+shift
   layout.foot=foot+shift
   layout.posts.forEach((post,i)=>{post[0]=posts[i]+(posts[i]>front-.10?shift:0)})
   bed.clearBelow=clear
@@ -65,8 +67,7 @@ export function updateHeight(cm,extra=savedExtension){
     pos.needsUpdate=true
     geo.computeBoundingBox();geo.computeBoundingSphere()
   }
-  for(const name of ['Mattress','Rails'])model.getObjectByName(name).position.y=delta
-  model.getObjectByName('Rails').position.x=shift
+  for(const name of ['Mattress','Surround','Rails'])model.getObjectByName(name).position.set(shift,delta,0)
   const shade=model.getObjectByName('Shade')
   shade.scale.x=layout.front/front
   shade.position.x=1.325*shade.scale.x

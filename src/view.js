@@ -111,10 +111,7 @@ function toggle(name){
   if(name==='FrontLadder')name='stored'
   if(name==='Chair')name='pulled'
   if(!['stored','desk','pulled'].includes(name))return toggleOpening(name)
-  if(name==='stored'){
-    if($('#stored').disabled)return
-    state.manualStorage=!state.manualStorage
-  }else state[name]=!state[name]
+  state[name]=!state[name]
   sync(model)
   dirty=true
 }
@@ -269,7 +266,7 @@ function immersive(frame,dt){
     const yaw=rig.rotation.y+Math.atan2(-f.x,-f.z)
     let a,b
     if(wrist.onBed){
-      const [x0,z0]=bed.mattressOrigin
+      const [x0,z0]=layout.mattressOrigin
       const step=V(x,0,z).applyAxisAngle(V(0,1,0),yaw).multiplyScalar(dt*.43)
       a=clamp(head.x+step.x,x0+.2,x0+bed.width-.2)
       b=clamp(head.z+step.z,z0+.2,z0+bed.length-.2)
