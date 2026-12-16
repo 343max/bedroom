@@ -29,7 +29,7 @@ The model leaves about 2.2 cm of clearance at the cutout and 11.2 cm above the b
 
 - Raise your left controller and press **X** or **A**. The panel faces you when it opens, then moves and rotates with the grip. Close and reopen it to set a fresh reading angle. The wrist position is an estimate based on controller tracking.
 - Point the right controller and squeeze the trigger. Drag the height slider, tap **−** or **+** for 1 cm steps, or use the controls for the ladder, desk, door and windows. **Save height** and **Revert** work like the desktop controls.
-- **Tilt away** and **Tilt closer** rotate both controller models in 15° steps. The browser remembers the setting locally. Aiming still follows the headset's tracked pointing ray.
+- **Tilt away** and **Tilt closer** rotate both controller models from −75° to −54° in 1° steps. The browser remembers the setting locally. Aiming still follows the headset's tracked pointing ray.
 - Press **B** or **Y** to switch between the mattress viewpoint and the previous floor position. You can also use **Get on bed** and **Back to floor**. This only changes your virtual viewpoint. Stay on the floor in your physical play area.
 - The left stick moves within the room or along the mattress. The right stick turns in 30° steps. The mattress viewpoint follows bed height changes.
 

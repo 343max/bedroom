@@ -28,10 +28,11 @@ export function wristControls(rig,toggle){
   mount.add(cuff,panel);panel.renderOrder=500
   const panelPose=new T.Matrix4(),panelInverse=new T.Matrix4()
   const normalRotation=new T.Quaternion()
-  let tilt=90,orientMount=true
+  const minTilt=-75,maxTilt=-54
+  let tilt=-60,orientMount=true
   try{
     const saved=localStorage.getItem('quest-controller-tilt')
-    if(saved!==null&&Number.isFinite(+saved))tilt=clamp(+saved,-180,180)
+    if(saved!==null&&Number.isFinite(+saved))tilt=clamp(Math.round(+saved),minTilt,maxTilt)
   }catch{}
   const cursor=new T.Mesh(new T.RingGeometry(.006,.009,32),new T.MeshBasicMaterial({
     color:0xffae51,side:T.DoubleSide,transparent:true,depthTest:false,depthWrite:false}))
@@ -99,9 +100,9 @@ export function wristControls(rig,toggle){
       button('desk',state.desk?'Hide desk':'Show desk',455,458,417,84)
       button('Door',$('Door').title,28,558,410,84)
       button('Windows',$('Windows').title,455,558,417,84)
-      button('away','Tilt away',28,657,240,74)
+      button('away','Tilt away',28,657,240,74,false,tilt>minTilt)
       label('Controls  '+tilt+'°',450,694,31,ink,'center')
-      button('closer','Tilt closer',632,657,240,74)
+      button('closer','Tilt closer',632,657,240,74,false,tilt<maxTilt)
     }
     map.needsUpdate=true
   }
@@ -136,7 +137,7 @@ export function wristControls(rig,toggle){
   function activate(key,x){
     if(key==='expand'||key==='close'){expanded=!expanded;orientMount=true}
     else if(key==='away'||key==='closer'){
-      tilt=clamp(tilt+(key==='away'?-15:15),-180,180)
+      tilt=clamp(tilt+(key==='away'?-1:1),minTilt,maxTilt)
       try{localStorage.setItem('quest-controller-tilt',String(tilt))}catch{}
     }
     else if(key==='travel')travel()
