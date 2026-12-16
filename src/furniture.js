@@ -37,9 +37,13 @@ export function clampDesk({wall,gap,along}){
   if(wall==='right'){
     lo=Math.ceil((.112+margin+d.width/2)*100)
     hi=Math.floor((layout.header-margin-d.width/2)*100)
+  }else if(gap>=.112+margin-1e-9){
+    // Forward of the corner post: the desk can touch the straight right wall.
+    lo=Math.ceil((d.width/2)*100)
+    hi=Math.floor((layout.side-.02-d.width/2)*100)
   }else{
     lo=Math.ceil((.115+margin+d.width/2)*100)
-    hi=Math.floor((layout.side-margin-d.width/2)*100)
+    hi=Math.floor((layout.side-.10-margin-d.width/2)*100)
   }
   hi=Math.max(lo,hi)
   along=clamp(cm(along),lo,hi)/100

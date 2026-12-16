@@ -15,8 +15,17 @@ function validDesk(desk,front,room,layout){
   if(!Number.isInteger(desk.gap)||desk.gap<0||desk.gap>30)return false
   if(!Number.isInteger(desk.along))return false
   const margin=.12,width=room.desk.width
-  const lo=desk.wall==='right'?.112+margin+width/2:.115+margin+width/2
-  const hi=desk.wall==='right'?front-.099-margin-width/2:layout.side-margin-width/2
+  let lo,hi
+  if(desk.wall==='right'){
+    lo=.112+margin+width/2
+    hi=front-.099-margin-width/2
+  }else if(desk.gap/100>=.112+margin-1e-9){
+    lo=width/2
+    hi=layout.side-.02-width/2
+  }else{
+    lo=.115+margin+width/2
+    hi=layout.side-.10-margin-width/2
+  }
   return hi>=lo&&desk.along>=lo*100-1e-6&&desk.along<=hi*100+1e-6
 }
 const port=Number(process.env.PORT||8080)

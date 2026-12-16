@@ -1,6 +1,6 @@
 # Bedroom
 
-An editable reconstruction of the bedroom with a white loft bed, removable ladder and a desk that can move between the window wall and the straight right-hand wall. The source scan and design drawings stay outside Git. The empty shell with operable door and windows is preserved at Git tag `empty-room` (commit `dbc3a13`).
+An editable reconstruction of the bedroom with a white loft bed, removable ladder and a desk that can face the window or move to the straight right-hand wall. The source scan and design drawings stay outside Git. The empty shell with operable door and windows is preserved at Git tag `empty-room` (commit `dbc3a13`).
 
 - Open the hosted viewer at [343max.github.io/bedroom](https://343max.github.io/bedroom/). Every push to `main` rebuilds and deploys it through GitHub Pages.
 - Open [viewer/index.html](viewer/index.html) directly for an offline walkthrough. The GLB is embedded. The saved page is a snapshot.
@@ -24,8 +24,8 @@ The model follows the layout of Anna Bormann’s Variant 4 with a 180 × 200 cm 
 - The loft bed stays visible in every view. **Desk** shows or hides the desk and chair.
 - **Store ladder** places the front ladder upright against the long wall. Click the ladder in either position to switch. In Quest, aim at a rung or upright and press the trigger.
 - Click the sage chair to pull it out by 48 cm or tuck it in. Its seat is 46 cm high. The chair and ladder also move when selected in Plan.
-- The desk sample dimensions are 110 × 56 × 74 cm. It starts against the straight right-hand wall under the loft, rotated so the chair faces the wall. Its centre sits midway between the two right-wall posts, leaving about 42 cm of clearance to each post and the front beam.
-- Click **To window wall** / **To right wall** to switch walls, or drag the desk in Plan. Dragging along the right wall keeps at least 12 cm clearance from the loft posts and front beam. Dragging perpendicular to either wall changes the gap from the wall between 0 and 30 cm. The chair follows and rotates with the desk.
+- The desk sample dimensions are 120 × 80 × 74 cm. It starts facing the window with its right-hand side flush against the straight right-hand wall. It sits 24 cm from the window wall so the corner loft post and beam keep about 13 cm of clearance; its full width spans from the right wall past the window edge.
+- Click **To window wall** / **To right wall** to switch walls, or drag the desk in Plan. Dragging perpendicular to either wall changes the gap from the wall between 0 and 30 cm. On the window wall, the desk can touch the right-hand wall once its gap clears the corner post and beam by at least 12 cm. On the right wall, dragging along the wall keeps at least 12 cm clearance from the loft posts and front beam. On the right wall with this desk width, the centred position leaves about 37 cm to each post. The chair follows and rotates with the desk.
 - The GLB starts with the chair tucked and the front ladder attached. The viewer preserves furniture settings across live geometry updates. Edit `loft` and `desk` in [room.json](room.json) or [src/loft.py](src/loft.py) for the next iteration. For the desk, `desk.wall` is `window` or `right`, `desk.wallGap` is the distance from that wall in metres and `desk.along` is the optional centre position along the wall in metres.
 
 The deck has a 19 mm wood sheet over six exposed white joists, with additional beams around the opening and stair return. The mattress sits on 16 slats over three rails. The number, sizes and spacing of these pieces are visual estimates. The height slider measures to the underside of the beams.
