@@ -26,3 +26,5 @@ export function mattressLeft(bed,layout,position){
   const doorEnd=layout.front-bed.frontInset-bed.width
   return windowEnd+(doorEnd-windowEnd)*position/100
 }
+
+export const beamGap=mattressTop=>Math.round((n.head-mattressTop)*100)+' cm'

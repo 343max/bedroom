@@ -3,7 +3,7 @@ import {ladderAt,beginWalkClimb,walkPose,stepOnBed,beginDescent,mattressEye} fro
 import validator from 'gltf-validator'
 import {BufferGeometry,BufferAttribute,Mesh,Raycaster,Vector3} from 'three'
 import cfg from '../room.json' with {type:'json'}
-import {L,H,W,D,N,B,area,outline,constrain,mattressLeft} from './geometry.js'
+import {L,H,W,D,N,B,area,outline,constrain,mattressLeft,beamGap} from './geometry.js'
 
 const data=new Uint8Array(await Bun.file('Bedroom.glb').arrayBuffer())
 const result=await validator.validateBytes(data)
@@ -73,6 +73,19 @@ const verts=name=>gltf.meshes.find(m=>m.name===name).primitives.flatMap(p=>{
 })
 const limits=(points,i)=>points.reduce(([l,h],p)=>[Math.min(l,p[i]),Math.max(h,p[i])],[Infinity,-Infinity])
 const mattress=verts('Mattress')
+// Check the actual exported faces, including the side recess footprint.
+const beam=verts('Niche header')
+const [beamBottom,beamTop]=limits(beam,1)
+near(beamBottom,cfg.niche.head);near(beamTop,H)
+near(limits(beam,0)[0],0);near(limits(beam,0)[1],N)
+near(limits(beam,2)[0],B);near(limits(beam,2)[1],W)
+const mattressTop=limits(mattress,1)[1]
+near(layout.mattressTop,mattressTop)
+const verticalGap=beamBottom-mattressTop
+assert.equal(beamGap(layout.mattressTop),Math.round(verticalGap*100)+' cm')
+console.log('Exported heights in cm (beam underside, mattress top, difference)',
+  ...[beamBottom,mattressTop,verticalGap].map(m=>Math.round(m*100)))
+
 for(const [axis,size] of [[0,b.width],[1,b.mattressHeight],[2,b.length]]){
   const [min,max]=limits(mattress,axis)
   near(max-min,size)

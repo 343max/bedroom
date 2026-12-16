@@ -1,3 +1,4 @@
+import {beamLabel,makeBeamGuide} from './beam.js'
 import {ladderAt,beginWalkClimb,walkPose,mattressEye,stepOnBed,beginDescent} from './walk.js'
 import {wristControls} from './wrist.js'
 import {bindHeight,updateHeight,heightError} from './height.js'
@@ -61,6 +62,7 @@ renderer.xr.setReferenceSpaceType('local-floor')
 const scene=new T.Scene(),rig=new T.Group(),cam=new T.PerspectiveCamera(76,1,.025,40)
 const iso=new T.OrthographicCamera(-1,1,1,-1,.1,80)
 scene.add(rig);rig.add(cam)
+const beamGuide=makeBeamGuide(scene)
 const sky=new T.HemisphereLight(0xfffcf6,0xfff6eb,2.44)
 const sun=new T.DirectionalLight(0xfff8ec,1.14)
 sun.position.set(-3,6,3)
@@ -170,7 +172,7 @@ function orbit(){
   const right=v.x>0,front=v.z>0
   const x=right?L+.38:-.42,z=front?W+.37:-.39
   const a=right?-.50:L+.32,b=front?W+.19:-.16
-  labels.innerHTML=measured?dim(V(0,0,z),V(L,0,z),L)+dim(V(x,0,0),V(x,0,right?D:W),right?D:W)+dim(V(a,0,b),V(a,H,b),H):''
+  labels.innerHTML=measured?dim(V(0,0,z),V(L,0,z),L)+dim(V(x,0,0),V(x,0,right?D:W),right?D:W)+dim(V(a,0,b),V(a,H,b),H)+beamLabel(project,front,project(V(a,0,b))[0],width):''
   return {right,front}
 }
 const outside=new T.Color(0xdce9ef)
@@ -180,6 +182,7 @@ function display(){
   const tabletop=mode==='model'
   scene.background=tabletop?null:outside
   shadow.visible=tabletop
+  beamGuide(measured&&!tabletop)
   const {right,front}=tabletop?orbit():{}
   for(const part of model.children){
     const name=part.userData.name||part.name
@@ -190,7 +193,8 @@ function display(){
       else if(name==='Entry wall')visible=!right
       else if(name==='Door'||name==='Casing')visible=!right||angle('Door')>0
       else if(name==='Long wall')visible=front
-      else if(['Niche','Niche header','Taper','Return'].includes(name))visible=!front
+      else if(name==='Niche header')visible=measured||!front
+      else if(['Niche','Taper','Return'].includes(name))visible=!front
     }
     part.visible=visible
   }

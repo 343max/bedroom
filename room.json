@@ -3,7 +3,7 @@
   "height": 3.22,
   "widthAtWindow": 2.48,
   "widthAtDoor": 2.30,
-  "niche": { "length": 1.28, "depth": 0.27, "head": 2.83 },
+  "niche": { "length": 1.28, "depth": 0.27, "head": 2.82 },
   "window": { "offset": 0.74, "width": 1.03, "sill": 0.80, "head": 2.86, "depth": 0.38, "frameHead": 2.60, "transom": 2.00 },
   "door": { "offset": 0.67, "width": 0.86, "height": 2.24, "casing": 0.13 },
   "desk": { "width": 1.20, "depth": 0.80, "height": 0.74, "wallGap": 0.05, "wall": "window", "along": 1.26,

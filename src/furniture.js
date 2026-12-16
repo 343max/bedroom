@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {clamp,H,W,w} from './geometry.js'
+import {clamp,H,W,w,beamGap} from './geometry.js'
 
 export const state={stored:false,desk:true,pulled:false}
 export let bed,layout
@@ -144,6 +144,7 @@ export function sync(model){
   elem('below').textContent=bed.clearBelow.toFixed(2)+' m'
   elem('platformWidth').textContent=(layout.front*100).toFixed(1)+' cm'
   elem('doorGap').textContent=((layout.doorLimit-layout.front)*100).toFixed(1)+' cm'
+  elem('beamGap').textContent=beamGap(layout.mattressTop)
   elem('above').textContent=Math.round(100*(H-layout.mattressTop))+' cm'
 }
 
