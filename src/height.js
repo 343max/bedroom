@@ -2,9 +2,11 @@ import {bed,layout,sync} from './furniture.js'
 import {H} from './geometry.js'
 
 const slider=document.querySelector('#height')
+const extension=document.querySelector('#extension')
 const restore=document.querySelector('#restoreHeight')
 const save=document.querySelector('#saveHeight')
 const actions=document.querySelector('#heightActions')
+let savedExtension,front,posts,foot
 let model,original,redraw,send,loft,stairs,ladder
 
 // Preview from the same reference positions on every input. Only stretch
@@ -13,6 +15,13 @@ export function bindHeight(scene,invalidate,broadcast){
   model=scene
   redraw=invalidate
   send=broadcast
+  savedExtension=bed.extensionCm
+  front=layout.front
+  foot=layout.foot
+  posts=layout.posts.map(([x])=>x)
+  extension.min=layout.minExtension
+  extension.max=layout.maxExtension
+  extension.disabled=false
   original=bed.clearBelow
   slider.min=Math.min(170,Math.floor(original*100))
   slider.max=Math.max(Math.round(original*100),Math.min(225,Math.floor((H-bed.platformThickness-.4)*100)))
@@ -25,44 +34,63 @@ export function bindHeight(scene,invalidate,broadcast){
   ladder=model.getObjectByName('FrontLadder')
   save.hidden=!send
   save.disabled=false
-  save.textContent='Save height'
-  updateHeight(Math.round(original*100))
+  save.textContent='Save both'
+  updateHeight(Math.round(original*100),savedExtension)
 }
-export function updateHeight(cm){
+export function updateHeight(cm,extra=savedExtension){
+  if(!Number.isInteger(extra)||extra<+extension.min||extra>+extension.max)return
   if(!model||!Number.isInteger(cm)||cm<+slider.min||cm>+slider.max)return
   const clear=cm/100,delta=clear-original,deck=clear+bed.platformThickness
   const oldDeck=original+bed.platformThickness
   const run=bed.ladder.run
+  const shift=(extra-savedExtension)/100
+  bed.extensionCm=extra
+  layout.front=front+shift
+  layout.foot=foot+shift
+  layout.posts.forEach((post,i)=>{post[0]=posts[i]+(posts[i]>front-.10?shift:0)})
   bed.clearBelow=clear
   layout.top=deck
   layout.mattressTop=deck+bed.frameHeight+bed.mattressHeight
   layout.tilt=Math.atan2(run,deck)
   for(const [geo,base] of loft){
     const pos=geo.attributes.position
-    for(let i=1;i<base.length;i+=3)pos.array[i]=base[i]+delta*Math.min(1,base[i]/original)
+    // Only the forward deck edge and its two posts move. The surround
+    // above the deck stays on the mattress footprint at every width.
+    for(let i=0;i<base.length;i+=3){
+      const x=base[i],y=base[i+1]
+      const moves=x>front-.004||(x>front-.10&&y<=original+.001)
+      pos.array[i]=x+(moves?shift:0)
+      pos.array[i+1]=y+delta*Math.min(1,y/original)
+    }
     pos.needsUpdate=true
-    geo.computeBoundingSphere()
+    geo.computeBoundingBox();geo.computeBoundingSphere()
   }
   for(const name of ['Mattress','Rails'])model.getObjectByName(name).position.y=delta
+  model.getObjectByName('Rails').position.x=shift
+  const shade=model.getObjectByName('Shade')
+  shade.scale.x=layout.front/front
+  shade.position.x=1.325*shade.scale.x
   stairs.scale.y=deck/oldDeck
   ladder.scale.y=Math.hypot(deck,run)/Math.hypot(oldDeck,run)
   sync(model)
   slider.value=cm
   slider.setAttribute('aria-valuetext',cm+' cm below bed, '+Math.round((H-layout.mattressTop)*100)+' cm above mattress')
-  actions.hidden=cm===Math.round(original*100)
+  extension.value=extra
+  extension.setAttribute('aria-valuetext',document.getElementById('platformWidth').textContent+' wide, '+document.getElementById('doorGap').textContent+' to door swing')
+  actions.hidden=cm===Math.round(original*100)&&extra===savedExtension
   redraw()
 }
-slider.oninput=()=>{
+slider.oninput=extension.oninput=()=>{
   const cm=slider.valueAsNumber
-  updateHeight(cm)
-  send?.('preview',cm)
+  updateHeight(cm,extension.valueAsNumber)
+  send?.('preview',cm,extension.valueAsNumber)
 }
 restore.onclick=()=>{
-  updateHeight(Math.round(original*100))
-  send?.('preview',slider.valueAsNumber)
+  updateHeight(Math.round(original*100),savedExtension)
+  send?.('preview',slider.valueAsNumber,savedExtension)
 }
 save.onclick=()=>{
-  if(send?.('save',slider.valueAsNumber)){
+  if(send?.('save',slider.valueAsNumber,extension.valueAsNumber)){
     save.disabled=true
     save.textContent='Saving…'
   }else heightError()

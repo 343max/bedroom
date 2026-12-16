@@ -5,6 +5,8 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 // different poses in WebXR, so the laser always follows targetRaySpace.
 export function makeController(left){
   const grip=new T.Group(),model=new T.Group(),side=left?-1:1
+  // Calibrated against the physical Quest grips. Keep the tracking ray independent.
+  model.rotation.x=T.MathUtils.degToRad(-63)
   grip.add(model)
   const ivory=new T.MeshStandardMaterial({color:0xf0f2ec})
   const graphite=new T.MeshStandardMaterial({color:0x212927})
@@ -45,10 +47,7 @@ export function makeController(left){
   const trigger=mesh(box(.024,.029,.018),graphite,0,.008,-.032)
   const squeeze=mesh(box(.009,.038,.023),rubber,-side*.019,-.012,.003)
   squeeze.rotation.x=-.44
-  function pose(transform,pad,tilt){
-    // Adjust both shells around their grip centres, keeping the tracked ray
-    // and wrist mount independent of this visual calibration.
-    model.rotation.x=T.MathUtils.degToRad(tilt)
+  function pose(transform,pad){
     grip.position.copy(transform.position);grip.quaternion.copy(transform.orientation)
     stick.rotation.set((pad?.axes?.[3]||0)*.39,0,-(pad?.axes?.[2]||0)*.39)
     caps.forEach((cap,i)=>{cap.position.y=pad?.buttons?.[4+i]?.pressed ? .015 : .017})

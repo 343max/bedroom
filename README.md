@@ -6,11 +6,15 @@ An editable reconstruction of the bedroom with a white loft bed, removable ladde
 - Import [Bedroom.glb](Bedroom.glb) in a 3D editor. One unit equals one metre. Y points up. X runs from the window wall to the door and Z from the straight long wall towards the recess.
 - Edit [room.json](room.json) for dimensions in metres and the six-digit wall paint colour. The geometry generator is [src/model.py](src/model.py).
 
-## Bed height
+## Bed height and platform width
 
 Drag **Below bed** in the loft controls or use the arrow keys to change the floor-to-beam clearance from 170 to 225 cm in 1 cm steps. **Above mattress** shows the remaining space. This is a preview range for comparing layouts.
 
-In the live viewer, dragging sends the preview to other connected viewers, including an active Quest session. Use **Revert** to return to the last saved value. **Save height** updates `loft.clearBelow` in `room.json` and regenerates the GLB with the new ladder geometry. Run `bun run build` to refresh the offline snapshot. Offline changes are previews only.
+Drag **Platform width** to move the front edge, rail and pair of posts toward or away from the door in 1 cm steps. The 180 × 200 cm mattress and its surround stay fixed. Width is measured from the window wall. The current model spans 208.2 to 251.2 cm. **To door swing** gives the estimated clearance between the platform and the full swept radius of the door including hardware.
+
+Above 220.2 cm the ladder automatically moves to the wall to clear the swing. Narrow the platform again to restore the previous ladder choice. The widest setting leaves about 2.6 cm of estimated clearance to the platform. This margin is for visual comparison and needs checking on site.
+
+In the live viewer, dragging either slider sends the preview to other connected viewers, including an active Quest session. Use **Revert** to return to the saved dimensions. **Save both** updates `loft.clearBelow` in metres and `loft.extensionCm` in centimetres relative to the original platform in `room.json` and regenerates the GLB with the new ladder geometry. Run `bun run build` to refresh the offline snapshot. Offline changes are previews only.
 
 ## Loft bed study
 
@@ -19,7 +23,7 @@ The model follows the layout of Anna Bormann’s Variant 4 with a 180 × 200 cm 
 - The loft bed stays visible in every view. **Desk** shows or hides the window desk and chair.
 - **Store ladder** places the front ladder upright against the long wall. Click the ladder in either position to switch. In Quest, aim at a rung or upright and press the trigger.
 - Click the sage chair to pull it out by 48 cm or tuck it in. The desk is centred under the window. Its sample dimensions are 110 × 56 × 74 cm. The chair seat is 46 cm high. The chair and ladder also move when selected in Plan.
-- The GLB starts with the front ladder attached and chair tucked. The viewer preserves furniture settings across live geometry updates. Edit `loft` and `desk` in [room.json](room.json) or [src/loft.py](src/loft.py) for the next iteration.
+- The GLB starts with the chair tucked and the front ladder attached where clearance permits. The viewer preserves furniture settings across live geometry updates. Edit `loft` and `desk` in [room.json](room.json) or [src/loft.py](src/loft.py) for the next iteration.
 
 The clearance below the platform is adjustable. At 1.90 m, a 10 cm platform, 10 cm mattress base and 18 cm mattress put the top at 2.28 m. The estimated 3.22 m ceiling leaves 94 cm over the mattress. The stairs, rail, supports and hardware are visual approximations. This is a layout study. A builder should confirm the structure, access and guard design before fabrication.
 
@@ -28,8 +32,8 @@ The model leaves about 2.2 cm of clearance at the cutout and 11.2 cm above the b
 ## Quest controls
 
 - Raise your left controller and press **X** or **A**. The panel faces you when it opens, then moves and rotates with the grip. Close and reopen it to set a fresh reading angle. The wrist position is an estimate based on controller tracking.
-- Point the right controller and squeeze the trigger. Drag the height slider, tap **−** or **+** for 1 cm steps, or use the controls for the ladder, desk, door and windows. **Save height** and **Revert** work like the desktop controls.
-- **Tilt away** and **Tilt closer** rotate both controller models from −75° to −54° in 1° steps. The browser remembers the setting locally. Aiming still follows the headset's tracked pointing ray.
+- Point the right controller and squeeze the trigger. Drag either slider, tap **−** or **+** for 1 cm steps, or use the controls for the ladder, desk, door and windows. **Save both** and **Revert** work like the desktop controls.
+- Both controller models use a fixed −63° pitch relative to the grip. Aiming still follows the headset's tracked pointing ray.
 - Press **B** or **Y** to switch between the mattress viewpoint and the previous floor position. You can also use **Get on bed** and **Back to floor**. This only changes your virtual viewpoint. Stay on the floor in your physical play area.
 - The left stick moves within the room or along the mattress. The right stick turns in 30° steps. The mattress viewpoint follows bed height changes.
 

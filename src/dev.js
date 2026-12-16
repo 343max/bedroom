@@ -4,6 +4,11 @@ import {generate,bundle} from './build.js'
 // Keep the last successful model for reconnects. A client gets a single
 // binary packet with both geometry and measurements, never a page refresh.
 let latest=await generate()
+function metadata(buffer){
+  const length=new DataView(buffer).getUint32(12,true)
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,length))).scenes[0].extras
+}
+let settings=metadata(latest)
 let html=await bundle()
 const port=Number(process.env.PORT||8080)
 // Tailgate terminates TLS before proxying to loopback. Only trust the
@@ -37,18 +42,24 @@ const server=Bun.serve({
     message(ws,data){
       if(typeof data!=='string'||data.length>120)return
       try{
-        const {action,cm}=JSON.parse(data)
+        const msg=JSON.parse(data)
+        const {action,cm}=msg
+        const {layout,room}=settings
+        const extension=msg.extension??room.loft.extensionCm
+        if(!Number.isInteger(extension)||extension<layout.minExtension||extension>layout.maxExtension)return
         if(!Number.isInteger(cm)||cm<170||cm>225)return
         if(action==='preview'){
-          preview=JSON.stringify({action,cm})
+          preview=JSON.stringify({action,cm,extension})
           ws.publish('room',preview)
         }else if(action==='save'){
-          // Save only the numeric loft setting. Preserve unrelated manual edits.
+          // Save only the two numeric loft settings. Preserve unrelated manual edits.
           const text=readFileSync('room.json','utf8')
           const cfg=JSON.parse(text)
           if(cfg.height-cm/100-cfg.loft.platformThickness<.4)throw Error('Insufficient height')
           const next=text.replace(/("clearBelow"\s*:\s*)[\d.]+/,(_,key)=>key+(cm/100).toFixed(2))
-          if(JSON.parse(next).loft.clearBelow!==cm/100)throw Error('Cannot update height')
+            .replace(/("extensionCm"\s*:\s*)-?\d+/,(_,key)=>key+extension)
+          const nextBed=JSON.parse(next).loft
+          if(nextBed.clearBelow!==cm/100||nextBed.extensionCm!==extension)throw Error('Cannot update loft')
           writeFileSync('room.json',next)
           edited()
         }
@@ -65,7 +76,7 @@ async function update(){
   try{
     const next=await generate()
     const page=await bundle()
-    html=page;latest=next;preview=null
+    settings=metadata(next);html=page;latest=next;preview=null
     server.publish('room',new Uint8Array(latest))
     console.log(new Date().toLocaleTimeString(),'Updated',server.subscriberCount('room'),'viewer(s)')
   }catch(e){console.error(e);server.publish('room','error')}

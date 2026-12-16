@@ -11,7 +11,7 @@ def loft(cfg, mat, box, face, cap, grain):
     high = base + b['mattressHeight']
     x0,z0 = b['mattressOrigin']
     x1,z1 = x0+b['width'], z0+b['length']
-    front = x1+.13
+    front = x1+.13+b["extensionCm"]/100
     end = cfg['widthAtWindow']-cfg['niche']['depth']-.015
     side = z1+.045
     # Only the casements interrupt the wall-to-wall edge. The handles sweep

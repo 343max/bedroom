@@ -13,7 +13,7 @@
     "paint": "f5f6f5", "railColor": "58636a",
     "width": 1.80, "length": 2.00, "mattressOrigin": [0.212, 0.035],
     "windowCutout": { "depth": 0.20, "sideAllowance": 0.03 },
-    "clearBelow": 1.90, "platformThickness": 0.10,
+    "extensionCm": 0, "clearBelow": 1.90, "platformThickness": 0.10,
     "frameHeight": 0.10, "mattressHeight": 0.18,
     "steps": 8,
     "ladder": { "width": 0.38, "center": 1.08, "run": 0.25, "wallX": 2.78 }

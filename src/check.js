@@ -109,13 +109,27 @@ for(const name of parts.slice(1)){
 }
 assert(sideGap>0,'Window hardware would hit cutout sides')
 console.log('Narrowest sash side clearance (cm)',(100*sideGap).toFixed(1))
-assert(gap>0,'Check ladder position against door swing')
+near(layout.doorLimit,doorX)
+near(layout.front,b.mattressOrigin[0]+b.width+.13+b.extensionCm/100)
+near(limits(deck,0)[1],layout.front)
+const stored=b.extensionCm>layout.attachedMax
+const ladderNode=gltf.nodes.find(n=>n.name==='FrontLadder')
+near(ladderNode.translation[0],stored?b.ladder.wallX:layout.foot)
+for(let extra=layout.minExtension;extra<=layout.maxExtension;extra++){
+  const delta=(extra-b.extensionCm)/100
+  assert(layout.front+delta<=doorX-.02,'Platform in door sweep')
+  assert(layout.front+delta-.052>limits(mattress,0)[1]+.008,'Rail overlaps mattress surround')
+  if(extra<=layout.attachedMax)assert(gap-delta>=.02,'Ladder in door sweep')
+  else assert(b.ladder.wallX-b.ladder.width/2>layout.front+delta+.02,'Stored ladder overlaps platform')
+}
+console.log('Platform extensions checked (cm)',layout.minExtension,layout.maxExtension,'attached through',layout.attachedMax)
 assert(windowGap>0,'Check platform position against sash travel')
 assert(limits(verts('Steps'),0)[1]<N,'Steps cross the end of the niche')
 assert(limits(verts('FrontLadder'),1)[1]<H)
 assert(b.ladder.wallX+b.ladder.width/2<L-.02&&b.ladder.wallX-b.ladder.width/2>layout.front)
+assert(.057+.052<cfg.door.offset-.02,'Wall storage too close to door')
 console.log('Estimated headroom below / above (m)',b.clearBelow,(H-layout.mattressTop).toFixed(2))
-console.log('Conservative X-axis gaps in the model (cm): ladder to door, platform to window', (gap*100).toFixed(1),(windowGap*100).toFixed(1))
+console.log('Gaps (cm), platform to door, ladder to door, platform to window', ((doorX-layout.front)*100).toFixed(1),stored?'ladder stored':(gap*100).toFixed(1),(windowGap*100).toFixed(1))
 
 const desk=verts('Desk')
 const [deskLeft,deskRight]=limits(desk,2)

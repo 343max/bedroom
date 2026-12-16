@@ -111,7 +111,10 @@ function toggle(name){
   if(name==='FrontLadder')name='stored'
   if(name==='Chair')name='pulled'
   if(!['stored','desk','pulled'].includes(name))return toggleOpening(name)
-  state[name]=!state[name]
+  if(name==='stored'){
+    if($('#stored').disabled)return
+    state.manualStorage=!state.manualStorage
+  }else state[name]=!state[name]
   sync(model)
   dirty=true
 }
@@ -353,7 +356,7 @@ async function install(bytes){
     $('#stats').textContent=area.toFixed(2)+' m²  ·  '+fmt(H)+' ceiling'
     scene.add(next);model=next
     bindHeight(next,()=>{dirty=true},MODEL?null:sendHeight)
-    if(pendingHeight!=null)updateHeight(pendingHeight)
+    if(pendingHeight!=null)updateHeight(pendingHeight.cm,pendingHeight.extension)
     if(previous){
       scene.remove(previous);dispose(previous)
       if(!vrSession&&mode==='walk'){
@@ -369,9 +372,9 @@ async function install(bytes){
   }catch(e){console.error(e);if(!model)$('#status').textContent='Could not load the bedroom.';else live('Update failed')}
 }
 let socket,pendingHeight=null
-function sendHeight(action,cm){
+function sendHeight(action,cm,extension){
   if(socket?.readyState!==WebSocket.OPEN)return false
-  socket.send(JSON.stringify({action,cm}))
+  socket.send(JSON.stringify({action,cm,extension}))
   return true
 }
 function connect(){
@@ -382,8 +385,8 @@ function connect(){
     if(data==='error'){heightError();live('Update failed · check terminal');return}
     const msg=JSON.parse(data)
     if(msg.action==='preview'){
-      pendingHeight=msg.cm
-      updateHeight(msg.cm)
+      pendingHeight=msg
+      updateHeight(msg.cm,msg.extension)
     }
   }
   socket.onclose=()=>{heightError();live('Reconnecting…');setTimeout(connect,1400)}

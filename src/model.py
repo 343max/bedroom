@@ -209,6 +209,10 @@ for (name,m),parts in batches.items():
     if name in hinges:
         if name=='Door':coords[:,0]-=.038
         coords-=hinges[name][0]
+    if name=='Door':
+        # The entire door, including hardware, stays inside this swept radius.
+        radius=float(np.hypot(coords[:,0],coords[:,2]).max())
+        layout['doorLimit']=min(layout.get('doorLimit',L),hinges[name][0][0]-radius)
     attrs=dict(POSITION=accessor(coords,3,True),NORMAL=accessor(np.vstack(norm),3),
                COLOR_0=accessor(np.vstack(col),3))
     if m==ash:
@@ -218,6 +222,16 @@ for (name,m),parts in batches.items():
             tex[:]=points[:,axes[-2:]]/[.95,2.1]
     if m in (oak,wood,dark,ash):attrs['TEXCOORD_0']=accessor(np.vstack(uv),2)
     groups[name].append(dict(attributes=attrs,indices=accessor(indices,1),material=m))
+# Keep a 2 cm modelling margin at the swing and at least 7 cm of
+# platform past the mattress for its surround and the rail feet.
+b=cfg['loft']
+origin=layout['front']-b['extensionCm']/100
+limit=layout['doorLimit']-.02
+layout['minExtension']=-6
+layout['maxExtension']=math.floor((limit-origin)*100)
+layout['attachedMax']=math.floor((limit-origin-.04-b['ladder']['run']-.019)*100)
+assert layout['minExtension']<=b['extensionCm']<=layout['maxExtension'], 'Platform outside adjustment range'
+assert layout['front']+.02<b['ladder']['wallX']-b['ladder']['width']/2
 # Independent rotation tracks also work in external animation players.
 g['animations']=[]
 times=np.linspace(0,.78,25,dtype='<f4')
@@ -231,7 +245,10 @@ for name,prims in groups.items():
     if name=='Chair':node.update(translation=layout['chair'])
     if name=='FrontLadder':
         t=layout['tilt']*.5
-        node.update(translation=[layout['foot'],.003,cfg['loft']['ladder']['center']],rotation=[0,0,math.sin(t),math.cos(t)])
+        if b['extensionCm']>layout['attachedMax']:
+            node.update(translation=[b['ladder']['wallX'],.003,.057],rotation=[0,math.sin(math.pi/4),0,math.cos(math.pi/4)])
+        else:
+            node.update(translation=[layout['foot'],.003,b['ladder']['center']],rotation=[0,0,math.sin(t),math.cos(t)])
     if name in hinges:
         pivot,sign=hinges[name]
         node.update(translation=pivot,extras=dict(openAngle=sign*math.pi/2))

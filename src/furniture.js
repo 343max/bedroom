@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {clamp,H,W} from './geometry.js'
 
-export const state={stored:false,desk:true,pulled:false}
+export const state={manualStorage:false,get stored(){return this.manualStorage||bed.extensionCm>layout.attachedMax},desk:true,pulled:false}
 export let bed,layout
 const loftParts=new Set(['FrontLadder','Loft','Mattress','Steps','Rails','Shade'])
 let desk
@@ -48,9 +48,12 @@ export function sync(model){
   const elem=id=>document.getElementById(id)
   elem('desk').setAttribute('aria-pressed',state.desk)
   elem('desk').title=`Desk · ${Math.round(desk.width*100)} × ${Math.round(desk.depth*100)} cm`
+  elem('stored').disabled=bed.extensionCm>layout.attachedMax
   elem('stored').setAttribute('aria-pressed',stored)
-  elem('ladderAction').textContent=stored?'Attach ladder':'Store ladder'
+  elem('ladderAction').textContent=elem('stored').disabled?'Ladder auto-stored':stored?'Attach ladder':'Store ladder'
   elem('below').textContent=bed.clearBelow.toFixed(2)+' m'
+  elem('platformWidth').textContent=(layout.front*100).toFixed(1)+' cm'
+  elem('doorGap').textContent=((layout.doorLimit-layout.front)*100).toFixed(1)+' cm'
   elem('above').textContent=Math.round(100*(H-layout.mattressTop))+' cm'
 }
 
