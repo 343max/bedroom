@@ -1,0 +1,13 @@
+{
+  "name": "bedroom-study",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun src/build.js && bun run check",
+    "dev": "bun src/dev.js",
+    "check": "bun src/check.js",
+    "quest": "adb reverse tcp:8080 tcp:8080"
+  },
+  "dependencies": {"three": "0.180.0"},
+  "devDependencies": {"gltf-validator": "2.0.0-dev.3.10"}
+}

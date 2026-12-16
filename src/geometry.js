@@ -1,0 +1,21 @@
+import room from '../room.json' with {type:'json'}
+export let L,H,W,D,n,d,w,eyeHeight,N,B,area,outline
+export function configure(cfg){
+  ;({length:L,height:H,widthAtWindow:W,widthAtDoor:D,niche:n,door:d,window:w,eyeHeight}=cfg)
+  N=n.length
+  B=W-n.depth
+  area=N*W+(L-N)*(B+D)/2
+  outline=[[0,0],[L,0],[L,D],[N,B],[N,W],[0,W]]
+}
+configure(room)
+export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
+export function constrain(x,z,r=.15){
+  x=clamp(x,r,L-r)
+  const edge=B+(D-B)*Math.max(0,x-N)/(L-N)
+  if(x<N-r) z=clamp(z,r,W-r)
+  else if(x<N && z>B-r) {
+    if(z-B>x-N) {x=N-r; z=Math.min(z,W-r)}
+    else z=B-r
+  }else z=clamp(z,r,edge-r)
+  return [x,z]
+}

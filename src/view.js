@@ -1,0 +1,303 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {configure,L,W,H,D,N,B,n,w,d,area,clamp,constrain,eyeHeight} from './geometry.js'
+import {plan} from './plan.js'
+
+const $=s=>document.querySelector(s)
+const icons={
+ room:'M3 6.5 12 2l9 4.5v11L12 22l-9-4.5z M3 17.5l9-4.5 9 4.5 M12 2v11 M6 16V9l3-1.5v7',
+ cube:'M3 6.5 12 2l9 4.5v11L12 22l-9-4.5z M3 6.5l9 5 9-5 M12 11.5V22',
+ plan:'M3 3h18v18H3z M3 11h6m5 0h7M12 3v4m0 9v5',
+ walk:'M15 4a1.8 1.8 0 1 1-3.6 0A1.8 1.8 0 1 1 15 4 M5 13l1.5-4 5-2 2.5 1 2 4 4 1 M12 7l-2 7 5 3 1 5 M10 14l-2 5-4 3',
+ measure:'M3 14 14 3l7 7-11 11z M6 11l2 2m1-5 3 3m0-6 2 2',
+ reset:'M4 10a8.3 8.3 0 1 1 1 7 M4 4v6h6',
+ full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+ info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6 M12 7v.2',
+ vr:'M6 5h12q3 0 3.5 4l.5 7q0 3-3 3h-2l-4-3h-2l-4 3H5q-3 0-3-3l.5-7Q3 5 6 5Z M6 12a1.6 1.6 0 1 1 3.2 0A1.6 1.6 0 1 1 6 12 M15 12a1.6 1.6 0 1 1 3.2 0A1.6 1.6 0 1 1 15 12'
+}
+for(const el of document.querySelectorAll('[data-icon]'))el.insertAdjacentHTML('afterbegin',`<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[el.dataset.icon]}"/></svg>`)
+const fmt=x=>x.toFixed(2)+' m'
+$('#stats').textContent=area.toFixed(2)+' m²  ·  '+fmt(H)+' ceiling'
+function dialog(title,content){
+  const box=$('#dialog')
+  box.querySelector('h2').textContent=title
+  box.querySelector('div').innerHTML=content
+  if(!box.open)box.showModal()
+  keys.clear()
+}
+$('#info').onclick=()=>dialog('About this room',`
+<p>The scan gives an estimated length of <b>${fmt(L)}</b>. Width changes from ${fmt(W)} at the window to ${fmt(B)} just past the recess and ${fmt(D)} at the door.</p>
+<p>The side recess runs ${fmt(N)}, is ${fmt(n.depth)} deep and has a ${fmt(n.head)} head.</p>
+<p><b>Window</b> · ${fmt(w.width)} measured between plaster sides. The sill is about ${fmt(w.sill)} high and the reveal is ${fmt(w.depth)} deep.</p>
+<p><b>Door leaf</b> · approximately ${fmt(d.width)} × ${fmt(d.height)}.</p>
+<p>Only the window width has been checked by hand. Verify other dimensions on site before ordering materials.</p>`)
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+if(!document.fullscreenEnabled)$('#full').hidden=true
+const canvas=$('#canvas'),labels=$('#labels'),floorplan=$('#plan'),stick=$('#stick')
+let renderer
+try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})}
+catch(e){$('#status').textContent='WebGL 2 is unavailable. Try a browser with hardware acceleration.';throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+renderer.xr.enabled=true
+renderer.xr.setReferenceSpaceType('local-floor')
+const scene=new T.Scene(),rig=new T.Group(),cam=new T.PerspectiveCamera(76,1,.025,40)
+const iso=new T.OrthographicCamera(-1,1,1,-1,.1,80)
+scene.add(rig);rig.add(cam)
+const sky=new T.HemisphereLight(0xfffcf6,0xfff6eb,2.44)
+const sun=new T.DirectionalLight(0xfff8ec,1.14)
+sun.position.set(-3,6,3)
+const fill=new T.DirectionalLight(0xe4f1ff,.72)
+fill.position.set(3,3,-4)
+scene.add(sky,sun,fill)
+// A feathered contact shadow for the tabletop model only.
+const sheet=document.createElement('canvas')
+sheet.width=sheet.height=512
+const ctx=sheet.getContext('2d')
+ctx.filter='blur(22px)';ctx.fillStyle='#4b392d70';ctx.fillRect(60,70,392,380)
+const shadow=new T.Mesh(new T.PlaneGeometry((L+.2)*1.32,(W+.18)*1.34),new T.MeshBasicMaterial({transparent:true,map:new T.CanvasTexture(sheet),depthWrite:false}))
+shadow.rotation.x=-Math.PI/2;shadow.position.set(L/2,-.102,W/2+.03);scene.add(shadow)
+let model,mode='model',measured=true,yaw,pitch,az,el,zoom,dirty=true
+let width,height,vrSession=null,prior='model',last=0,snap=false
+const keys=new Set(),touch=matchMedia('(pointer:coarse)').matches
+const center=new T.Vector3(L/2-.07,H/2-.04,W/2)
+const V=(...a)=>new T.Vector3(...a)
+const pointers=new Map()
+let stickX=0,stickY=0
+function reset(){
+  az=.74;el=.54;zoom=1;yaw=Math.PI/2;pitch=-.09
+  rig.position.set(0,0,0);rig.rotation.y=0
+  cam.position.set(L-.45,eyeHeight,D*.49)
+  cam.rotation.set(pitch,yaw,0,'YXZ')
+  keys.clear();pointers.clear();release();dirty=true
+}
+function change(m){
+  if(vrSession)return
+  mode=m;reset()
+  const walk=m==='walk'
+  document.body.classList.toggle('walk',walk)
+  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode)
+  labels.toggleAttribute('hidden',walk||m==='plan'||!measured)
+  floorplan.toggleAttribute('hidden',m!=='plan')
+  canvas.hidden=m==='plan'
+  stick.hidden=!walk||!touch
+  $('#measure').hidden=walk
+  $('#reset').hidden=m==='plan'
+  $('#hint').textContent=m==='plan'?'Grid spacing 0.50 m  ·  Scan estimates':walk?
+    (touch?'Drag to look  ·  Use the pad to move':'W A S D to move  ·  Drag to look  ·  R to reset'):
+    (touch?'Drag to orbit  ·  Pinch to zoom':'Drag to orbit  ·  Scroll to zoom')
+}
+function resize(){
+  if(renderer.xr.isPresenting)return
+  width=innerWidth;height=innerHeight
+  renderer.setSize(width,height,false)
+  cam.aspect=width/height;cam.updateProjectionMatrix();dirty=true
+}
+window.addEventListener('resize',resize)
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>change(b.dataset.mode)
+$('#reset').onclick=reset
+$('#measure').onclick=()=>{
+  measured=!measured;$('#measure').setAttribute('aria-pressed',measured)
+  labels.toggleAttribute('hidden',!measured||mode!=='model');dirty=true
+}
+function project(v){
+  const p=v.clone().project(iso)
+  return [(1+p.x)*width/2,(1-p.y)*height/2]
+}
+function dim(a,b,value){
+  let [x,y]=project(a),[u,v]=project(b)
+  const dist=Math.hypot(u-x,v-y)
+  if(dist<72)return ''
+  let rot=Math.atan2(v-y,u-x)*180/Math.PI
+  if(rot>90)rot-=180
+  if(rot< -90)rot+=180
+  return `<g transform="translate(${(x+u)/2} ${(y+v)/2}) rotate(${rot})"><path d="M${-dist/2} -5 v10 m0 -5 h${dist} v5 m0 -5 v-5" fill="none" stroke="#637b71"/><rect x="-32" y="-12" width="64" height="24" rx="6" fill="#f3f3ee"/><text font-weight="550" fill="#234439" font-size="14" text-anchor="middle" y="5">${fmt(value)}</text></g>`
+}
+function orbit(){
+  const v=V(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el))
+  iso.position.copy(center).addScaledVector(v,15);iso.lookAt(center)
+  const scale=Math.min((width-28)/6.36,(height-(height<520?118:190))/5.97)*zoom
+  iso.left=-width/scale/2;iso.right=-iso.left
+  iso.top=(height/2-9)/scale;iso.bottom=iso.top-height/scale
+  iso.updateProjectionMatrix();iso.updateMatrixWorld()
+  const right=v.x>0,front=v.z>0
+  const x=right?L+.38:-.42,z=front?W+.37:-.39
+  const a=right?-.50:L+.32,b=front?W+.19:-.16
+  labels.innerHTML=measured?dim(V(0,0,z),V(L,0,z),L)+dim(V(x,0,0),V(x,0,right?D:W),right?D:W)+dim(V(a,0,b),V(a,H,b),H):''
+  return {right,front}
+}
+function display(){
+  dirty=false
+  if(mode==='plan'){floorplan.innerHTML=plan(width,height,measured);return}
+  const tabletop=mode==='model'
+  shadow.visible=tabletop
+  const {right,front}=tabletop?orbit():{}
+  for(const part of model.children){
+    const name=part.userData.name||part.name
+    let visible=true
+    if(tabletop){
+      if(name==='Ceiling')visible=false
+      else if(['Window wall','Sash','Sill','Glazing','Reveal'].includes(name))visible=right
+      else if(['Entry wall','Casing','Leaf','Panels','Hardware'].includes(name))visible=!right
+      else if(name==='Long wall')visible=front
+      else if(['Niche','Niche header','Taper','Return'].includes(name))visible=!front
+    }
+    part.visible=visible
+  }
+  renderer.render(scene,tabletop?iso:cam)
+}
+function look(dx,dy){
+  if(mode==='model'){az-=dx*.008;el=clamp(el+dy*.006,.13,1.48)}
+  if(mode==='walk'){yaw-=dx*.004;pitch=clamp(pitch-dy*.004,-1.5,1.5);cam.rotation.set(pitch,yaw,0,'YXZ')}
+  dirty=true
+}
+const pinch=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})}
+canvas.onpointermove=e=>{
+  const a=pointers.get(e.pointerId);if(!a)return
+  const old=pointers.size===2?pinch():0
+  const dx=e.clientX-a.x,dy=e.clientY-a.y
+  a.x=e.clientX;a.y=e.clientY
+  if(old&&mode==='model'){zoom=clamp(zoom*pinch()/old,.55,2.7);dirty=true}
+  else look(dx,dy)
+}
+canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
+canvas.onwheel=e=>{if(mode==='model'){zoom=clamp(zoom*Math.exp(-e.deltaY*.0012),.55,2.7);dirty=true}}
+window.onkeydown=e=>{
+  if($('#dialog').open||vrSession)return
+  keys.add(e.code);if(e.code==='KeyR')reset()
+}
+window.onkeyup=e=>keys.delete(e.code)
+window.onblur=()=>{keys.clear();release()}
+function release(){stickX=stickY=0;stick.firstElementChild.style.transform=''}
+stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e)}
+stick.onlostpointercapture=release
+stick.onpointermove=e=>{
+  if(!stick.hasPointerCapture(e.pointerId))return
+  const r=stick.getBoundingClientRect()
+  stickX=clamp((e.clientX-r.left-51)/34,-1,1);stickY=clamp((e.clientY-r.top-51)/34,-1,1)
+  stick.firstElementChild.style.transform=`translate(${stickX*29}px,${stickY*29}px)`
+}
+function move(pos,angle,x,z,dt){
+  const speed=dt*.94/Math.max(1,Math.hypot(x,z))
+  const delta=V(x*speed,0,z*speed).applyAxisAngle(V(0,1,0),angle)
+  return constrain(pos.x+delta.x,pos.z+delta.z)
+}
+function walk(dt){
+  const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
+  const turn=axis('ArrowRight','ArrowLeft')
+  if(turn)look(turn*dt*390,0)
+  const x=axis('KeyD','KeyA')+stickX,z=axis('KeyS','KeyW')+axis('ArrowDown','ArrowUp')+stickY
+  if(x||z){
+    const [a,b]=move(cam.position,yaw,x,z,dt)
+    cam.position.set(a,eyeHeight,b);dirty=true
+  }
+}
+// WebXR uses the headset's floor-relative pose. Rotate around the user's
+// current head location, preserving the tracked physical offset.
+function immersive(frame,dt){
+  const pose=frame.getViewerPose(renderer.xr.getReferenceSpace())
+  if(!pose)return
+  let x=0,z=0,turn=0
+  const axis=v=>Math.abs(v)>.19?v:0
+  for(const source of frame.session.inputSources){
+    const axes=source.gamepad?.axes
+    if(!axes||axes.length<2)continue
+    if(source.handedness==='left'){x=axis(axes.at(-2));z=axis(axes.at(-1))}
+    if(source.handedness==='right')turn=axes.at(-2)
+  }
+  const local=V().copy(pose.transform.position)
+  const head=rig.localToWorld(local.clone())
+  if(Math.abs(turn)>.62&&!snap){
+    rig.rotation.y-=Math.sign(turn)*Math.PI/6
+    rig.position.add(head.clone().sub(rig.localToWorld(local.clone())))
+    snap=true
+  }
+  if(Math.abs(turn)<.32)snap=false
+  if(x||z){
+    const f=V(0,0,-1).applyQuaternion(new T.Quaternion().copy(pose.transform.orientation))
+    const [a,b]=move(head,rig.rotation.y+Math.atan2(-f.x,-f.z),x,z,dt*.81)
+    rig.position.x+=a-head.x;rig.position.z+=b-head.z
+  }
+  dirty=true
+}
+function help(reason){
+ dialog('Open on Meta Quest',`<p>${reason}</p><p>Serve the viewer from a secure address and open it in Quest Browser. For USB setup, see the README in the bedroom folder.</p><p>Choose <b>Enter VR</b>. Use the left thumbstick to move and the right to turn 30°. Head tracking uses your real eye height.</p><p>Stay inside your headset boundary. The virtual walls do not track real obstacles.</p>`)
+}
+$('#vr').onclick=async()=>{
+  if(!model)return
+  if(!isSecureContext||!navigator.xr)return help('Immersive WebXR is unavailable in this browser.')
+  try{
+    const session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor']})
+    prior=mode;change('walk');vrSession=session;snap=false
+    cam.position.set(0,0,0);cam.rotation.set(0,0,0)
+    rig.position.set(L*.68,0,D/2);rig.rotation.y=Math.PI/2
+    session.addEventListener('end',()=>{
+      vrSession=null
+      requestAnimationFrame(()=>{resize();change(prior)})
+    },{once:true})
+    await renderer.xr.setSession(session)
+  }catch(error){
+    if(vrSession)await vrSession.end().catch(()=>{})
+    help('The headset session could not start. Check headset access and allow immersive VR when prompted.')
+  }
+}
+function tick(time,frame){
+  const dt=Math.max(0,Math.min(.05,(time-last)/1000));last=time
+  if(vrSession&&frame)immersive(frame,dt)
+  else if(mode==='walk')walk(dt)
+  if(dirty)display()
+}
+resize();change('model')
+const loader=new GLTFLoader()
+let generation=0
+function dispose(part){
+  const materials=new Set(),textures=new Set()
+  part.traverse(o=>{
+    if(o.geometry)o.geometry.dispose()
+    if(o.material)materials.add(o.material)
+  })
+  for(const mat of materials){if(mat.map)textures.add(mat.map);mat.dispose()}
+  for(const tex of textures){tex.source.data?.close?.();tex.dispose()}
+}
+function live(message){
+  $('#live').hidden=false
+  $('#live').textContent=message
+}
+async function install(bytes){
+  const id=++generation
+  try{
+    const next=(await loader.parseAsync(bytes,'')).scene
+    if(id!==generation){dispose(next);return}
+    const cfg=next.userData.room
+    next.traverse(o=>{if(o.material?.map)o.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())})
+    const previous=model
+    const oldL=L,oldW=W
+    configure(cfg)
+    center.set(L/2-.07,H/2-.04,W/2)
+    shadow.scale.x*=(L+.2)/(oldL+.2)
+    shadow.scale.y*=(W+.18)/(oldW+.18)
+    shadow.position.set(L/2,-.102,W/2+.03)
+    $('#stats').textContent=area.toFixed(2)+' m²  ·  '+fmt(H)+' ceiling'
+    scene.add(next);model=next
+    if(previous){
+      scene.remove(previous);dispose(previous)
+      if(!vrSession&&mode==='walk'){
+        const [x,z]=constrain(cam.position.x,cam.position.z)
+        cam.position.set(x,eyeHeight,z)
+      }
+    }else{
+      $('#status').hidden=true
+      renderer.setAnimationLoop(tick)
+    }
+    dirty=true
+    if(!MODEL)live('● Live · revision '+id)
+  }catch(e){console.error(e);if(!model)$('#status').textContent='Could not load the bedroom.';else live('Update failed')}
+}
+function connect(){
+  const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live')
+  socket.binaryType='arraybuffer'
+  socket.onmessage=({data})=>typeof data==='string'?live('Build failed · check terminal'):install(data)
+  socket.onclose=()=>{live('Reconnecting…');setTimeout(connect,1400)}
+}
+if(MODEL)install(Uint8Array.from(atob(MODEL),s=>s.charCodeAt(0)).buffer)
+else connect()

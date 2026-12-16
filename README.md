@@ -1,0 +1,59 @@
+# Bedroom
+
+An editable, empty reconstruction of the bedroom in `16.12.2026.glb`. The source scan stays outside Git. The model contains the shell, skirting, recessed window and closed door. It has no furniture, personal photographs or scanned textures.
+
+- Open [viewer/index.html](viewer/index.html) directly for an offline walkthrough. The GLB is embedded. The saved page is a snapshot.
+- Import [Bedroom.glb](Bedroom.glb) in a 3D editor. One unit equals one metre. Y points up. X runs from the window wall to the door and Z from the straight long wall towards the recess.
+- Edit [room.json](room.json) for dimensions in metres and the six-digit wall paint colour. The geometry generator is [src/model.py](src/model.py).
+
+## Live workflow on this Mac
+
+From this repository, start the local server with `bun run dev`. Keep that terminal running. Open [localhost:8080](http://localhost:8080) in a browser. The live revision counter appears under the dimensions.
+
+1. With developer mode enabled on the Quest, connect it via a USB data cable. Approve USB debugging from this Mac in the headset.
+2. In another terminal in this folder, run `bun run quest`. This runs `adb reverse tcp:8080 tcp:8080`. It forwards the headset's loopback port to the Mac. Repeat after reconnecting USB. If needed, use `adb devices` to check the connection.
+3. In Quest Browser, open **http://localhost:8080** and select **Enter VR**. Keep the cable connected. Use the left stick for movement and the right stick for 30° turns. Head tracking sets eye height. Keep the physical play area clear and respect the headset boundary. The virtual room is not aligned to your real walls.
+4. Save an edit to `room.json` or `src/model.py` on the Mac. For a quick trial, change `paint` from `f6f2e9` to `659188`. Bun regenerates the GLB and pushes it over a local WebSocket. The open viewer replaces the scene and measurements together while keeping your view and headset session. A failed model build leaves the last successful room visible. Browser interface code changes require restarting the server and refreshing the page.
+5. Run `bun run build` to regenerate the standalone HTML and GLB and run the checks. Commit the source and regenerated files together. To stop the live server press Control-C. Remove the forwarding rule with `adb reverse --remove tcp:8080`.
+
+The server binds only to the Mac's loopback address. No internet hosting is needed. A private LAN HTTP address can lack the secure context required by WebXR. If port 8080 is busy, use e.g. `PORT=8081 bun run dev` with `adb reverse tcp:8080 tcp:8081`.
+
+## Desktop and phone
+
+Drag to orbit in Model. Scroll or pinch to zoom. Plan shows the interior footprint, a half-metre grid and the dashed overhead return. The ruler toggles dimensions. Walk uses WASD, arrow keys and drag to look. On a touchscreen use the pad to move. R resets the view. Collision limits apply to virtual movement. Physical headset tracking remains independent.
+
+## Rebuilding on a new machine
+
+Install Bun, Python 3.11 or later and uv. USB use also needs Android platform tools with `adb` available. From this folder run
+
+```sh
+bun install --frozen-lockfile
+uv venv .venv
+uv pip install -r requirements.txt
+bun run build
+bun run dev
+```
+
+Bun handles bundling, the dev server and model updates. It invokes the local Python environment for mesh generation and procedural wood textures. Three.js renders the GLB and handles WebXR. `bun run check` validates the GLB and compares its footprint, floor and ceiling elevations, window width and embedded settings to the input. It also checks the movement boundary.
+
+## How to read the measurements
+
+Only the **1.03 m window opening** was confirmed with a physical measurement. The scan indicated approximately 1.04 m between the plaster sides. The opening was changed locally. The remaining dimensions are scan estimates. Check critical clearances and any built-in furniture dimensions on site.
+
+| Inside measurement | Model |
+|---|---:|
+| Window wall to door wall | 3.45 m |
+| Floor to ceiling | 3.22 m |
+| Width at window | 2.48 m |
+| Width immediately beyond recess | 2.21 m |
+| Width at door | 2.30 m |
+| Floor area inside plaster faces | 8.07 m² |
+| Side recess length × depth | 1.28 × 0.27 m |
+| Estimated underside of recess header | 2.83 m |
+| Window width × reveal depth | 1.03 × 0.38 m |
+| Sill / top of opening above floor | 0.80 / 2.86 m |
+| Door leaf width × height | 0.86 × 2.24 m |
+
+The original mesh was sampled by height and cross-section. The floor and ceiling cluster near Y = −1.18 and +2.04 m. The fitted end planes diverge with height by several centimetres. The model uses vertical walls and a representative mid-height length. The long wall opposite the straight wall includes a slight taper visible in plan. Scan drift may account for some of this taper. Furniture hid portions of the floor and walls. These surfaces were extended from neighbouring visible sections. The recess header, sill, door casing and frame detail are approximate. Exterior wall thickness is illustrative. The glass uses diffuse daylight and the woods and lighting are procedural.
+
+For calibration, measure the clear distance between the end walls at waist height outside the reveal, the width at both ends, and the floor-to-ceiling height. Enter them independently. Door and window offsets are measured from the straight long wall. The area in the table describes the initial version. The viewer recalculates area from the current footprint.

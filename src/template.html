@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bedroom · Room study</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#19352f;--pine:#153e35;--muted:#586861;--cream:#f4f3ef}
+body{min-height:100vh;margin:0;overscroll-behavior:none;user-select:none;background:radial-gradient(ellipse at 48% 42%,#faf9f6 10%,#eeeee9 88%)}
+button{color:inherit;background:none;border:none;cursor:pointer;font:inherit;font-weight:550;display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:11px;transition:background .15s}
+button:hover{background:#e8ebe6}button:focus-visible{outline:3px solid #d38b4c}
+button[aria-pressed=true],.primary{background:var(--pine);color:white}
+.primary:hover{background:#245b4e}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header,.tools,footer,#stick{position:fixed;z-index:3;display:flex;align-items:center;gap:10px}
+header{left:32px;top:28px;gap:14px}
+h1{font-size:26px;letter-spacing:-.9px;line-height:1.15;margin:0 0 5px}
+#stats{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.logo{width:47px;height:47px;background:#dce7df;border-radius:14px;display:grid;place-items:center}
+.logo svg.i{width:28px;height:28px;stroke-width:1.5}
+.tools{right:32px;top:30px}
+.panel{padding:5px;border:1px solid #20352c14;border-radius:16px;background:#fffffff5;box-shadow:0 4px 16px #23291a0b,0 1px 3px #23291a0a;display:flex;align-items:center;gap:3px}
+.square{width:42px;padding:0}
+.tools .panel{border-radius:11px;padding:0}
+footer{bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:column;gap:14px;width:max-content;max-width:98vw}
+.sep{height:23px;width:1px;background:#dfe3dd;margin:0 5px}
+#hint{font-size:13px;font-weight:450;color:#65716c;text-align:center;padding:0 8px;line-height:18px}
+#canvas,#labels,#plan{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#labels,#plan{pointer-events:none}
+#canvas{cursor:grab}#canvas:active{cursor:grabbing}
+[hidden]{display:none!important}
+#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+dialog{background:#fff;border:0;border-radius:22px;padding:28px;max-width:min(440px,93vw);box-shadow:0 15px 50px #0002;color:inherit;user-select:text}
+dialog::backdrop{background:#16241f57;backdrop-filter:blur(5px)}
+dialog h2{margin:0 0 14px;letter-spacing:-.5px}dialog p{line-height:1.52;color:#4e615a}
+dialog button{width:100%;margin-top:20px}
+.walk header,.walk #hint{background:#ffffffeb;border-radius:14px;padding:10px 14px}
+.walk .logo{display:none}.walk h1{font-size:19px}
+#stick{width:102px;height:102px;border:1px solid #fff9;border-radius:50%;left:25px;bottom:140px;background:#343c3044;justify-content:center;touch-action:none}
+#stick span{background:#fffd;width:43px;height:43px;border-radius:50%;pointer-events:none}
+@media(max-width:680px){
+header{left:14px;top:19px;gap:8px}.logo{display:none}h1{font-size:21px}#stats{font-size:12px}
+.tools{right:13px;top:18px;gap:6px}.primary{padding:0 12px}
+footer{bottom:max(14px,env(safe-area-inset-bottom));gap:9px}
+footer button{padding:0 8px;font-size:13px;gap:5px}footer .square{width:34px}.sep{margin:0 2px}
+#hint{font-size:12px}#full{display:none}
+}
+@media(max-width:400px){footer button[data-mode]{flex-direction:column;gap:1px;font-size:11px;width:54px}.tools .primary svg{display:none}.tools .primary{font-size:13px}}
+@media(max-height:520px){header,.tools{top:10px}footer{bottom:8px}#hint{display:none}#stick{bottom:80px}}
+#live{font-size:12px;color:#367758;margin-top:5px}
+</style></head>
+<body>
+<canvas id="canvas" aria-label="Interactive bedroom"></canvas><svg id="labels"></svg><svg id="plan" hidden></svg>
+<div id="status">Opening the model…</div>
+<header><div class="logo" data-icon="room"></div><div><h1>Bedroom</h1><div id="stats"></div><div id="live" hidden></div></div></header>
+<div class="tools"><button id="info" class="panel square" data-icon="info" aria-label="Model information" title="Model information"></button><button id="full" class="panel square" data-icon="full" aria-label="Full screen" title="Full screen"></button><button class="primary" data-icon="vr" id="vr">Enter VR</button></div>
+<div id="stick" hidden><span></span></div>
+<footer><div class="panel">
+<button data-mode="model" data-icon="cube" aria-pressed="true">Model</button>
+<button data-mode="plan" data-icon="plan">Plan</button>
+<button data-mode="walk" data-icon="walk">Walk</button>
+<span class="sep"></span>
+<button id="measure" class="square" aria-label="Dimensions" title="Dimensions" data-icon="measure" aria-pressed="true"></button>
+<button id="reset" class="square" aria-label="Reset view" title="Reset view" data-icon="reset"></button>
+</div><div id="hint"></div></footer>
+<dialog id="dialog"><h2></h2><div></div><form method="dialog"><button class="primary">Close</button></form></dialog>
+<!--script-->
+</body></html>

@@ -1,0 +1,12 @@
+{
+  "length": 3.45,
+  "height": 3.22,
+  "widthAtWindow": 2.48,
+  "widthAtDoor": 2.30,
+  "niche": { "length": 1.28, "depth": 0.27, "head": 2.83 },
+  "window": { "offset": 0.74, "width": 1.03, "sill": 0.80, "head": 2.86, "depth": 0.38, "frameHead": 2.60, "transom": 2.00 },
+  "door": { "offset": 0.67, "width": 0.86, "height": 2.24, "casing": 0.13 },
+  "paint": "f6f2e9",
+  "wall": 0.115,
+  "eyeHeight": 1.62
+}
