@@ -27,18 +27,45 @@ export function beginWalkClimb(kind,{x,z},yaw,layout){
   return {kind,x,z,foot:layout.foot,turn:Math.atan2(Math.sin(turn),Math.cos(turn)),progress:0}
 }
 
+// Keep the walking position relative to the mattress during layout edits.
+export const mattressEye=layout=>Math.min(layout.mattressTop+.5,H-.15)
+export function stepOnBed(pos,dx,dz,bed,layout,stored){
+  const inset=.14
+  const x=clamp(pos.x+dx,inset,bed.width-inset)
+  const z=clamp(pos.z+dz,inset,bed.length-inset)
+  const {center,width}=bed.ladder
+  let exit=null
+  if(!stored&&dx>Math.abs(dz)*.4&&x===bed.width-inset&&Math.abs(z+layout.mattressOrigin[1]-center)<width/2+.065)exit='front'
+  if(dz>Math.abs(dx)*.4&&z===bed.length-inset&&x<=layout.landing+.18)exit='corner'
+  return {x,z,exit}
+}
+
+export function beginDescent(kind,top,forward,bed,layout){
+  const box=layout.stairBox
+  const foot=kind==='front'?{x:layout.foot+.15,z:bed.ladder.center}:{x:box.x1+.1,z:box.z0-.25}
+  const route=beginWalkClimb(kind,foot,Math.PI/2,layout)
+  route.progress=1
+  route.top=top
+  // Backing onto a ladder and walking toward it should both continue down
+  // until the user reverses the input.
+  route.direction=forward>0?-1:1
+  return route
+}
+
 // Evaluate the same route in both directions. Recomputing from the current
 // layout also keeps a paused climber aligned during a height or width preview.
 export function walkPose(route,bed,layout){
   const {progress:t,kind,turn}=route
-  const seated=Math.min(layout.mattressTop+.5,H-.15)
+  const seated=mattressEye(layout)
+  const [mx,mz]=layout.mattressOrigin
   if(kind==='front'){
     const align=ease(t,0,.24),rise=ease(t,.06,.81),over=ease(t,.74,1)
     const start=layout.foot+(route.x-route.foot)
     const x=mix(start,layout.foot+.13,align)-bed.ladder.run*rise
     return {
-      x:mix(x,layout.front-bed.frontInset-.32,over),
-      y:mix(eyeHeight,seated,rise),z:mix(route.z,bed.ladder.center,align),
+      x:mix(x,mx+(route.top?.x??bed.width-.32),over),
+      y:mix(eyeHeight,seated,rise),
+      z:mix(mix(route.z,bed.ladder.center,align),route.top?mz+route.top.z:bed.ladder.center,over),
       yaw:turn*align,pitch:0
     }
   }
@@ -54,9 +81,8 @@ export function walkPose(route,bed,layout){
   const standing=eyeHeight+box.height
   const up=Math.min(seated,n.head-.12)
   const y=mix(eyeHeight,standing,step)+(up-standing)*rise
-  const [mx,mz]=layout.mattressOrigin
   return {
-    x:mix(x,mx+.29,cross),z:mix(z,mz+bed.length-.32,cross),
+    x:mix(x,mx+(route.top?.x??.29),cross),z:mix(z,mz+(route.top?.z??bed.length-.32),cross),
     y:mix(y,seated,ease(t,.85,1)),
     yaw:turn*ease(t,.04,.34)-Math.PI/2*ease(t,.63,1),
     // Keep the landing in view as it passes below eye level.

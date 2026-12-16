@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {ladderAt,beginWalkClimb,walkPose} from './walk.js'
+import {ladderAt,beginWalkClimb,walkPose,stepOnBed,beginDescent,mattressEye} from './walk.js'
 import validator from 'gltf-validator'
 import {BufferGeometry,BufferAttribute,Mesh,Raycaster,Vector3} from 'three'
 import cfg from '../room.json' with {type:'json'}
@@ -208,6 +208,35 @@ for(const [kind,origin,yaw] of [['corner',corner,towardWindow],['corner',besideB
   const floorPose=walkPose(route,b,layout)
   near(floorPose.x,origin.x);near(floorPose.z,origin.z);near(floorPose.y,cfg.eyeHeight)
 }
+// From the middle of the mattress only the two ladder openings are exits.
+const middle={x:b.width/2,z:b.length/2}
+const step=(p,dx,dz,stored=false)=>stepOnBed(p,dx,dz,b,layout,stored)
+const across=step(middle,.2,-.25)
+near(across.x,middle.x+.2);near(across.z,middle.z-.25)
+assert.equal(across.exit,null)
+assert.equal(step(middle,-2,0).exit,null)
+assert.equal(step(middle,0,2).exit,null)
+assert.equal(step({x:middle.x,z:.3},2,0).exit,null)
+const opening={x:middle.x,z:b.ladder.center-mz}
+assert.equal(step(opening,2,0,true).exit,null)
+const upperFront=step(opening,2,0),upperCorner=step({x:.3,z:middle.z},0,2,true)
+assert.equal(upperFront.exit,'front')
+assert.equal(upperCorner.exit,'corner')
+for(const top of [upperFront,upperCorner]){
+  for(const input of [-1,1]){
+    const descent=beginDescent(top.exit,top,input,b,layout)
+    assert.equal(descent.direction*input,-1)
+    const start=walkPose(descent,b,layout)
+    near(start.x,mx+top.x);near(start.z,mz+top.z);near(start.y,mattressEye(layout))
+    for(let i=100;i>=0;i--){
+      descent.progress=i/100
+      const {x,y,z}=walkPose(descent,b,layout)
+      if(z>B)assert(x<N&&y<cfg.niche.head-.03,'Descent clips stair niche')
+      if(i===0)near(y,cfg.eyeHeight)
+    }
+  }
+}
+console.log('Mattress walking, edge limits and both descent directions passed.')
 console.log('Walk ladder entrances, clearances, mattress arrivals and floor returns passed.')
 assert(limits(verts('FrontLadder'),1)[1]<H)
 assert(b.ladder.wallX+b.ladder.width/2<L-.02&&b.ladder.wallX-b.ladder.width/2>layout.front)

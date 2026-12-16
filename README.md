@@ -71,7 +71,9 @@ In VR aim at a movable part or the floor arc until the green dot appears, then p
 
 ## Desktop and phone
 
-In **Walk**, approach the white storage box at the foot of the blue corner ladder. Keep pressing **W** or **↑** to step onto the box, climb and turn onto the mattress. The attached front ladder also works when approached from the door side. Release to pause, or hold **S** or **↓** to retrace the same path from any point. Drag to look around. On a touchscreen, push the movement pad forward or pull it back. **R** returns you to the starting position.
+In **Walk**, approach the white storage box at the foot of the blue corner ladder. Keep pressing **W** or **↑** to step onto the box, climb and turn onto the mattress. The attached front ladder also works when approached from the door side. Release to pause on a ladder, or reverse direction to retrace your steps.
+
+Once on the mattress, move freely with **WASD**. To get down, walk forward or backward through either ladder opening. Keep holding the same direction to descend. The front opening is only available when the ladder is attached. Drag to look around. On a touchscreen, push the movement pad forward or pull it back. **R** returns you to the starting position.
 
 Drag to orbit in Model. Scroll or pinch to zoom. Plan shows the interior footprint, a half-metre grid and the dashed overhead return. The ruler toggles dimensions. Walk uses WASD, arrow keys and drag to look. On a touchscreen use the pad to move. R resets the view. Collision limits apply to virtual movement. Physical headset tracking remains independent. The **Room controls** panel collapses with a chevron animation to free the screen on a phone; the choice is remembered, and narrow screens start collapsed.
 

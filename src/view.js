@@ -1,4 +1,4 @@
-import {ladderAt,beginWalkClimb,walkPose} from './walk.js'
+import {ladderAt,beginWalkClimb,walkPose,mattressEye,stepOnBed,beginDescent} from './walk.js'
 import {wristControls} from './wrist.js'
 import {bindHeight,updateHeight,heightError} from './height.js'
 import * as T from 'three'
@@ -80,17 +80,21 @@ const keys=new Set(),touch=matchMedia('(pointer:coarse)').matches
 const center=new T.Vector3(L/2-.07,H/2-.04,W/2)
 const V=(...a)=>new T.Vector3(...a)
 const pointers=new Map()
-let stickX=0,stickY=0,walkRoute=null
+let stickX=0,stickY=0,walkRoute=null,bedPosition=null
 const walkHint=touch?'Pad to move  ·  Push forward at a ladder to climb':'W A S D to move  ·  Drag to look  ·  Walk forward at a ladder to climb'
 function climbHint(){
   const hint=$('#hint')
-  const text=!walkRoute?walkHint:walkRoute.progress===1?
-    (touch?'Pull back to climb down':'S or ↓ to climb down  ·  Drag to look'):
-    (touch?'Forward to climb  ·  Back to descend':'W or ↑ to climb  ·  S or ↓ to descend  ·  Release to pause')
+  let text=walkHint
+  if(bedPosition)text=touch?'Move across the mattress  ·  Approach a ladder to descend':'W A S D to move on the mattress  ·  Walk or back into a ladder opening to descend'
+  else if(walkRoute){
+    const reversed=walkRoute.direction===-1
+    text=touch?(reversed?'Forward to descend  ·  Back to climb':'Forward to climb  ·  Back to descend'):
+      (reversed?'W or ↑ to descend  ·  S or ↓ to climb':'W or ↑ to climb  ·  S or ↓ to descend')+'  ·  Release to pause'
+  }
   if(hint.textContent!==text)hint.textContent=text
 }
 function reset(){
-  walkRoute=null
+  walkRoute=null;bedPosition=null
   if(mode==='walk')climbHint()
   az=1.02;el=.48;zoom=1;yaw=Math.PI/2;pitch=-.09
   rig.position.set(0,0,0);rig.rotation.y=0
@@ -252,13 +256,28 @@ function walk(dt){
   if(turn)look(turn*dt*390,0)
   const x=axis('KeyD','KeyA')+stickX,z=axis('KeyS','KeyW')+axis('ArrowDown','ArrowUp')+stickY
   const forward=clamp(-z,-1,1)
+  if(bedPosition){
+    if(!x&&!z&&!dirty)return
+    const speed=dt*.55/Math.max(1,Math.hypot(x,z))
+    const step=V(x*speed,0,z*speed).applyAxisAngle(V(0,1,0),yaw)
+    bedPosition=stepOnBed(bedPosition,step.x,step.z,bed,layout,state.stored)
+    const [mx,mz]=layout.mattressOrigin
+    cam.position.set(mx+bedPosition.x,mattressEye(layout),mz+bedPosition.z)
+    dirty=true
+    if(!bedPosition.exit||Math.abs(forward)<.1||Math.abs(forward)<Math.abs(x)*.65)return
+    walkRoute=beginDescent(bedPosition.exit,bedPosition,forward,bed,layout)
+    // Keep the current view when rejoining the route from either direction.
+    const top=walkPose(walkRoute,bed,layout)
+    yaw-=top.yaw;pitch-=top.pitch
+    bedPosition=null
+  }
   if(!walkRoute&&forward>.1&&forward>Math.abs(x)*.65){
     const kind=ladderAt(cam.position,yaw,bed,layout,state.stored)
     if(kind)walkRoute=beginWalkClimb(kind,cam.position,yaw,layout)
   }
   if(walkRoute){
     const front=walkRoute.kind==='front'
-    const progress=front&&state.stored?0:clamp(walkRoute.progress+forward*dt/(front?2.5:3.4),0,1)
+    const progress=front&&state.stored?0:clamp(walkRoute.progress+(walkRoute.direction??1)*forward*dt/(front?2.5:3.4),0,1)
     if(progress===walkRoute.progress&&!dirty&&progress>0)return
     walkRoute.progress=progress
     const pose=walkPose(walkRoute,bed,layout)
@@ -266,7 +285,12 @@ function walk(dt){
     walkRoute.yaw=pose.yaw
     walkRoute.pitch=pose.pitch
     applyWalkLook()
-    if(progress===0)walkRoute=null
+    if(progress===1){
+      const [mx,mz]=layout.mattressOrigin
+      bedPosition={x:pose.x-mx,z:pose.z-mz}
+      yaw=cam.rotation.y;pitch=cam.rotation.x
+      walkRoute=null
+    }else if(progress===0)walkRoute=null
     climbHint()
     dirty=true
   }else if(x||z){
@@ -487,7 +511,7 @@ async function install(bytes){
     }
     if(previous){
       scene.remove(previous);dispose(previous)
-      if(!vrSession&&mode==='walk'&&!walkRoute){
+      if(!vrSession&&mode==='walk'&&!walkRoute&&!bedPosition){
         const [x,z]=constrain(cam.position.x,cam.position.z)
         cam.position.set(x,eyeHeight,z)
       }
