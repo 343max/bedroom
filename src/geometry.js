@@ -27,4 +27,8 @@ export function mattressLeft(bed,layout,position){
   return windowEnd+(doorEnd-windowEnd)*position/100
 }
 
-export const beamGap=mattressTop=>Math.round((n.head-mattressTop)*100)+' cm'
+export function beamHeight(x){
+  const t=clamp(x/N,0,1)
+  return n.head+4*(n.archRise??0)*t*(1-t)
+}
+export const beamGap=(mattressTop,x=0)=>Math.round((beamHeight(x)-mattressTop)*100)+' cm'

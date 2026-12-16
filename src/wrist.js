@@ -44,7 +44,7 @@ export function wristControls(rig,toggle){
   function draw(){
     const cm=slider.valueAsNumber,space=Math.round((H-layout.mattressTop)*100)
     const changed=!$('heightActions').hidden
-    const key=[expanded,cm,space,$('beamGap').textContent,extension.value,position.value,layout.front,layout.doorLimit,hover,onBed,state.desk,state.stored,state.pulled,changed,
+    const key=[expanded,cm,space,$('beamGap').textContent,$('archGap').textContent,extension.value,position.value,layout.front,layout.doorLimit,hover,onBed,state.desk,state.stored,state.pulled,changed,
       $('saveHeight').textContent,$('saveHeight').disabled,$('Door').ariaPressed,$('Windows').ariaPressed].join('/')
     if(last===key)return
     last=key;buttons=[]
@@ -89,7 +89,7 @@ export function wristControls(rig,toggle){
         rect(162+532*f,y-22,44,44,22,hover===key?accent:paper)
         buttons.push({key,x:147,y:y-34,w:606,h:68})
       }
-      range(slider,'range','less','more','Below bed  '+cm+' cm','Ceiling '+space+' cm   ·   Beam '+$('beamGap').textContent,195)
+      range(slider,'range','less','more','Below bed  '+cm+' cm','Ceiling '+space+' cm   ·   Beam '+$('beamGap').textContent.split(' ')[0]+'–'+$('archGap').textContent,195)
       range(extension,'width','narrow','widen','Platform  '+$('platformWidth').textContent,'To door swing  '+$('doorGap').textContent,307)
       range(position,'position','windowSide','doorSide','Mattress position','Window  '+$('windowDistance').textContent+'   ↔   Door',419)
       button('restore','Revert',28,474,170,76,false,changed)

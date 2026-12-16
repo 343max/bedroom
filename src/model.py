@@ -133,7 +133,19 @@ box('Long wall',wall,-T,L+T,0,H,-T,0,.065)
 box('Niche',wall,-T,N+T,0,H,W,W+T,.06)
 box('Return',wall,N,N+T,0,H,B+T,W,.05)
 box('Taper',wall,N,L+T,0,H,B,B+T,.055,(D-B)*(L+T-N)/(L-N))
-box('Niche header',wall,0,N,J,H,B,W,.045)
+# Shallow parabolic arch across the opening, constant through the beam depth.
+# Even subdivisions put a vertex at the crown. The ceiling remains level.
+rise=n.get('archRise',0)
+assert 0<=rise<H-J
+box('Niche header',wall,0,N,J,H,B,W,N/64)
+for points,normals,_,colour,_ in batches['Niche header',wall]:
+    t=points[:,0]/N
+    points[:,1]+=4*rise*t*(1-t)*(H-points[:,1])/(H-J)
+    if normals[0,1]<-.99:
+        # Smooth downward-facing normal of y = J + 4*rise*t*(1-t).
+        normals[:,0]=4*rise*(1-2*t)/N
+        normals/=np.linalg.norm(normals,axis=1,keepdims=True)
+    colour[:]=lighting(points,wall)
 for a,b,c,e in [(0,A,0,H),(E,W,0,H),(A,E,0,S-.036),(A,E,U,H)]:
     box('Window wall',wall,-R,0,c,e,a,b,.05)
 # Recess, white joinery and four lights

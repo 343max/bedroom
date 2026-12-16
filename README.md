@@ -9,7 +9,7 @@ An editable reconstruction of the bedroom with a white loft bed, removable ladde
 
 ## Bed height and platform width
 
-Drag **Below bed** in the loft controls or use the arrow keys to change the floor-to-beam clearance from 170 to 225 cm in 1 cm steps. **Mattress to ceiling** shows the full room clearance. **Mattress to beam** shows the vertical difference to the lower beam above the corner ladder. This is a preview range for comparing layouts.
+Drag **Below bed** in the loft controls or use the arrow keys to change the floor-to-beam clearance from 170 to 225 cm in 1 cm steps. **Mattress to ceiling** shows the full room clearance. **Beam at window wall** and **To arch center** measure vertically from the mattress surface to the underside of the beam above the corner ladder. This is a preview range for comparing layouts.
 
 Drag **Platform width** to move the front edge, rail and pair of posts toward or away from the door in 1 cm steps. The default mattress position follows the front edge with a 7 cm inset. Width is measured from the window wall. The current model spans 208.2 to 251.2 cm. **To door swing** gives the estimated clearance between the platform and the full swept radius of the door including hardware.
 
@@ -32,7 +32,7 @@ The model follows the layout of Anna Bormann’s Variant 4 with a 180 × 200 cm 
 
 The deck has a 19 mm wood sheet over six exposed white joists, with additional beams around the opening and stair return. The mattress sits on a 2 cm slatted base of 16 slats over three rails. The number, sizes and spacing of these pieces are visual estimates. The height slider measures to the underside of the beams.
 
-The clearance below the platform is adjustable. At 1.90 m, a 10 cm platform, 2 cm slatted frame and 20 cm mattress put the top at 2.22 m. The estimated 3.22 m ceiling leaves 100 cm over the mattress. The underside of the beam above the corner ladder is at 2.82 m, which is 60 cm above the mattress surface at this setting. The beam is over the stair recess, horizontally offset from the mattress. The ruler extends the mattress level across to the beam and measures vertically, excluding bedding. Use the ruler button to toggle it in Model and Walk. The stairs, rail, supports and hardware are visual approximations. This is a layout study. A builder should confirm the structure, access and guard design before fabrication.
+The clearance below the platform is adjustable. At 1.85 m, a 10 cm platform, 2 cm slatted frame and 20 cm mattress put the top at 2.17 m. The estimated 3.22 m ceiling leaves 105 cm over the mattress. The beam rises from 2.82 m at both ends to an estimated 2.92 m at the center, leaving 65 cm and 75 cm respectively above mattress level. The underside follows a symmetric parabola across the 1.28 m opening. Change `niche.archRise` in [room.json](room.json) to adjust the estimated rise in metres. The beam is over the stair recess, horizontally offset from the mattress. The ruler at the window wall extends the mattress level across to the beam and measures vertically, excluding bedding. Use the ruler button to toggle it in Model and Walk. The stairs, rail, supports and hardware are visual approximations. This is a layout study. A builder should confirm the structure, access and guard design before fabrication.
 
 The model leaves about 2.2 cm of clearance at the cutout and 11.2 cm above the bare desktop when the windows swing. Objects on the desk can obstruct them. Check actual window projection, handles, frame, ladder and door swing on site. Small changes to these estimates can change the fit.
 
@@ -95,7 +95,7 @@ Bun handles bundling, the dev server and model updates. It invokes the local Pyt
 
 ## How to read the measurements
 
-The **1.03 m window opening** and **2.82 m floor-to-beam height** use measurements supplied by the owner. The scan indicated approximately 1.04 m between the plaster sides. The opening was changed locally. The remaining room dimensions are scan estimates. Check critical clearances and any built-in furniture dimensions on site.
+The **1.03 m window opening** and **2.82 m floor-to-beam height at the ends** use measurements supplied by the owner. The scan indicated approximately 1.04 m between the plaster sides. The opening was changed locally. The remaining room dimensions are scan estimates. Check critical clearances and any built-in furniture dimensions on site.
 
 | Inside measurement | Model |
 |---|---:|
@@ -106,7 +106,8 @@ The **1.03 m window opening** and **2.82 m floor-to-beam height** use measuremen
 | Width at door | 2.30 m |
 | Floor area inside plaster faces | 8.07 m² |
 | Side recess length × depth | 1.28 × 0.27 m |
-| Underside of beam over corner ladder | 2.82 m |
+| Beam underside at the ends | 2.82 m |
+| Estimated underside at the center | 2.92 m |
 | Window width × reveal depth | 1.03 × 0.38 m |
 | Sill / top of opening above floor | 0.80 / 2.86 m |
 | Door leaf width × height | 0.86 × 2.24 m |

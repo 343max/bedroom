@@ -3,7 +3,7 @@ import {ladderAt,beginWalkClimb,walkPose,stepOnBed,beginDescent,mattressEye} fro
 import validator from 'gltf-validator'
 import {BufferGeometry,BufferAttribute,Mesh,Raycaster,Vector3} from 'three'
 import cfg from '../room.json' with {type:'json'}
-import {L,H,W,D,N,B,area,outline,constrain,mattressLeft,beamGap} from './geometry.js'
+import {L,H,W,D,N,B,area,outline,constrain,mattressLeft,beamGap,beamHeight} from './geometry.js'
 
 const data=new Uint8Array(await Bun.file('Bedroom.glb').arrayBuffer())
 const result=await validator.validateBytes(data)
@@ -81,10 +81,21 @@ near(limits(beam,0)[0],0);near(limits(beam,0)[1],N)
 near(limits(beam,2)[0],B);near(limits(beam,2)[1],W)
 const mattressTop=limits(mattress,1)[1]
 near(layout.mattressTop,mattressTop)
-const verticalGap=beamBottom-mattressTop
-assert.equal(beamGap(layout.mattressTop),Math.round(verticalGap*100)+' cm')
-console.log('Exported heights in cm (beam underside, mattress top, difference)',
-  ...[beamBottom,mattressTop,verticalGap].map(m=>Math.round(m*100)))
+// Read the exported underside along both edges and an interior row of vertices.
+const rise=cfg.niche.archRise??0
+const midDepth=beam.reduce((best,p)=>Math.abs(p[2]-(B+W)/2)<Math.abs(best-(B+W)/2)?p[2]:best,B)
+for(const z of [B,midDepth,W]){
+  for(let i=0;i<=64;i++){
+    const x=N*i/64
+    const underside=limits(beam.filter(p=>Math.abs(p[0]-x)<1e-5&&Math.abs(p[2]-z)<1e-5),1)[0]
+    near(underside,beamHeight(x))
+    if(i===0||i===64)near(underside,cfg.niche.head)
+    if(i===32)near(underside,cfg.niche.head+rise)
+    assert.equal(beamGap(layout.mattressTop,x),Math.round((underside-mattressTop)*100)+' cm')
+  }
+}
+console.log('Beam ends, crown, mattress and vertical differences (cm)',
+  ...[beamBottom,beamBottom+rise,mattressTop,beamBottom-mattressTop,beamBottom+rise-mattressTop].map(m=>Math.round(m*100)))
 
 for(const [axis,size] of [[0,b.width],[1,b.mattressHeight],[2,b.length]]){
   const [min,max]=limits(mattress,axis)
